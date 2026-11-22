@@ -151,6 +151,11 @@ html, body {
   padding-top: 10px;
 }
 .list-marker { user-select: none; margin-inline-end: 0.35em; }
+[data-block-type="ordered-list-item"] .list-marker {
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: sideways;
+}
 a { color: #2f7d5f; }
 `.trim();
 

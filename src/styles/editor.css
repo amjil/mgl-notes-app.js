@@ -304,6 +304,14 @@
   text-indent: 0;
 }
 
+/* Ordered markers: keep vertical-lr + sideways (Mongolian Latin), not upright horizontal-tb. */
+.note-editor .mgl-editor-scope .editor-content [data-block-type="ordered-list-item"] > .block-content > .list-marker {
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: sideways;
+  font-family: var(--app-font-ui);
+}
+
 .note-editor .mgl-editor-scope .editor-content [data-block-type="task"] > .block-content > input[type="checkbox"] {
   width: 13px;
   height: 13px;
