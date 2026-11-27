@@ -11,6 +11,7 @@ import {
   setTheme,
   theme,
 } from '../prefs.js';
+import { attachFieldIme } from '../ime/index.js';
 import { canInstall, onInstallAvailable, promptInstall } from '../pwa.js';
 import { exportAllBackup, pickAndRestoreBackup } from '../services/export.js';
 import { toast } from '../ui/toast.js';
@@ -136,6 +137,8 @@ export function mountSettings(container) {
         h('div', { class: 'settings__actions' }, saveBtn))));
 
   container.replaceChildren(h('div', { class: 'note-view' }, head, body));
+  // Built-in Mongolian IME for the daily-note template (vertical <textarea>).
+  const templateIme = attachFieldIme(templateInput);
   // enhanceSelect needs a parent node to wrap the native <select>.
   selectApis.push(
     enhanceSelect(fontSelect),
@@ -147,6 +150,7 @@ export function mountSettings(container) {
   return {
     destroy() {
       offInstall();
+      templateIme.destroy();
       selectApis.forEach((api) => api.destroy?.());
     },
   };

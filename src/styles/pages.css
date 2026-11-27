@@ -52,20 +52,20 @@
 
 /* Nested documents: parent column, children to the right + indented down. */
 .doc-tree.doc-list {
-  align-items: flex-start;
+  align-items: stretch;
 }
 
 .doc-tree__node {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 0.75rem;
 }
 
 .doc-tree__children {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 0.75rem;
   padding-inline-start: 1.35rem;
   border-inline-start: 2px solid color-mix(in srgb, var(--app-line) 80%, transparent);
@@ -124,25 +124,37 @@
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  block-size: 3.6rem;
+  block-size: 3.7rem;
+  /* Fill the visible height: 100% of a *definite* parent. The tree chain
+     (list -> node -> children) is stretched below so this always resolves,
+     instead of collapsing to the title length. */
   inline-size: 100%;
-  max-inline-size: 28rem;
+  max-inline-size: none;
+  flex: 0 0 auto;
   border: 1px solid var(--app-line);
-  border-block-start: 2px solid color-mix(in srgb, var(--app-accent) 55%, var(--app-line));
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--app-bg-2) 92%, transparent);
-  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  /* block-start = left edge in vertical-lr: jade accent along the column */
+  border-block-start: 3px solid color-mix(in srgb, var(--app-accent) 62%, var(--app-line));
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--app-bg-2) 94%, transparent);
+  box-shadow: 0 2px 6px rgba(36, 28, 16, 0.04);
+  transition: border-color 160ms var(--app-ease), background-color 160ms var(--app-ease), box-shadow 160ms var(--app-ease), transform 160ms var(--app-ease);
 }
 
 .doc-card:hover {
-  border-color: var(--app-line-strong);
+  border-color: color-mix(in srgb, var(--app-accent) 38%, var(--app-line-strong));
+  border-block-start-color: var(--app-accent);
   background: var(--app-bg-2);
   box-shadow: var(--app-card-shadow);
+  transform: translateY(-2px);
 }
 
 .doc-card--daily {
   border-block-start-color: var(--app-daily-color, var(--app-accent));
   background: color-mix(in srgb, var(--app-accent-soft) 50%, var(--app-bg-2));
+}
+
+.doc-card--daily:hover {
+  border-block-start-color: var(--app-daily-color, var(--app-accent));
 }
 
 .doc-card.is-selected {
@@ -300,6 +312,7 @@
 
 .doc-card__title {
   font-size: 18px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -313,7 +326,15 @@
   font-size: 11px;
   color: var(--app-muted);
   writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  /* keep YYYY-MM-DD as one rotated run; never squeeze it into one upright cell */
+  text-orientation: sideways;
+  text-combine-upright: none;
+  white-space: nowrap;
+  flex: 0 0 auto;
   font-family: var(--app-font-ui);
+  letter-spacing: 0.03em;
+  opacity: 0.85;
 }
 
 .doc-card__delete,
@@ -519,7 +540,6 @@ mark.search-mark {
 
 .task-card {
   min-block-size: 3.8rem;
-  max-inline-size: 24rem;
   align-items: center;
   padding-inline-start: 0.55rem;
 }
@@ -642,6 +662,18 @@ mark.search-mark {
   overflow: visible;
 }
 
+/* The head owns a stacking context (backdrop-filter), so the note-more menu's
+   own z-index cannot escape it. Lift the whole head above the editor, backlinks
+   and sub-document index (z 5) that follow it; stay below drawer/menus (>= 30). */
+.note-view__head {
+  position: relative;
+  z-index: 10;
+}
+
+.note-view__head:has(.note-more[open]) {
+  z-index: 20;
+}
+
 .note-view__head .page-head__title {
   font-size: 22px;
   white-space: nowrap;
@@ -651,7 +683,8 @@ mark.search-mark {
   font-size: 13px;
   color: var(--app-muted);
   text-decoration: none;
-  max-block-size: 10rem;
+  /* inline-size = vertical length in vertical-lr (block-size would cap the width) */
+  max-inline-size: 10rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -666,10 +699,11 @@ mark.search-mark {
   flex-direction: row;
   align-items: flex-start;
   gap: 0.45rem;
-  max-inline-size: min(18rem, 50vh);
+  max-inline-size: min(18rem, 48vh);
   overflow: auto;
-  padding-block-start: 0.35rem;
-  border-block-start: 1px solid var(--app-line);
+  /* inline-start = top edge: separator sits above the children run */
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--app-line);
 }
 
 .note-children[hidden] {
@@ -687,7 +721,7 @@ mark.search-mark {
   font-weight: 600;
   color: var(--app-text);
   text-decoration: none;
-  max-block-size: 10rem;
+  max-inline-size: 9rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -708,7 +742,8 @@ mark.search-mark {
 
 .note-subdoc-index {
   position: absolute;
-  inset: 3.2rem 0 0 4.5rem;
+  /* sits flush against the left toolbar rail (no phantom top gap) */
+  inset: 0 0 0 calc(var(--editor-toolbar-w, 3.6rem) + 1px);
   z-index: 5;
   writing-mode: vertical-lr;
   -webkit-writing-mode: vertical-lr;
@@ -748,6 +783,7 @@ mark.search-mark {
 .note-subdoc-index__list {
   height: min(72vh, 28rem);
 }
+
 
 .note-view__spacer {
   flex: 1 1 auto;
@@ -1201,11 +1237,27 @@ mark.search-mark {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.75rem;
+  gap: 0.65rem;
+  padding: 1rem 0.8rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--app-line);
+  /* block-start = left edge in vertical-lr */
+  border-block-start: 3px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-line));
+  background: color-mix(in srgb, var(--app-bg-2) 92%, transparent);
+  box-shadow: 0 2px 6px rgba(36, 28, 16, 0.04);
+  transition: border-color 160ms var(--app-ease), box-shadow 160ms var(--app-ease);
+}
+
+.settings__row:hover,
+.settings__row:focus-within {
+  border-color: color-mix(in srgb, var(--app-accent) 30%, var(--app-line-strong));
+  border-block-start-color: var(--app-accent);
+  box-shadow: var(--app-card-shadow);
 }
 
 .settings__label {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--app-muted);
   min-block-size: 0;
@@ -1263,13 +1315,39 @@ mark.search-mark {
   gap: 0.35rem;
 }
 
-.settings__textarea {
+/* Settings fields stay narrow vertical-lr columns (explicit, not just inherited). */
+.settings__input.mn-input,
+.settings__textarea.mn-input {
+  writing-mode: vertical-lr !important;
+  -webkit-writing-mode: vertical-lr !important;
+  text-orientation: mixed;
+  width: auto;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  max-inline-size: 100%;
+}
+
+.settings__input.mn-input {
+  block-size: 2.7rem;
+  inline-size: clamp(9rem, 42vh, 18rem);
+}
+
+.settings__input.mn-input-latin {
+  text-orientation: sideways;
+}
+
+.settings__textarea,
+.settings__textarea.mn-input {
   inline-size: clamp(10rem, 48vh, 22rem);
-  min-block-size: 8rem;
-  resize: both;
+  block-size: 7.5rem;
+  min-block-size: 6rem;
+  /* columns grow left → right, so only the horizontal axis is resizable */
+  resize: horizontal;
   writing-mode: vertical-lr;
   font-family: var(--app-font-mongol);
-  line-height: 1.7;
+  font-size: 16px;
+  line-height: 1.75;
 }
 
 .settings__hint {
@@ -1285,6 +1363,7 @@ mark.search-mark {
 
 .settings__hint--latin {
   font-family: var(--app-font-ui, system-ui, sans-serif);
+  text-orientation: sideways;
 }
 
 .ime-dev__next {
@@ -1293,7 +1372,7 @@ mark.search-mark {
 
 .ime-dev__word {
   font-family: var(--app-font-mongol);
-  writing-mode: vertical-lr;
+  writing-mode: vertical-lr !important;
 }
 
 .settings__actions {
@@ -1303,6 +1382,14 @@ mark.search-mark {
 }
 
 .note-title.mn-input {
+  writing-mode: vertical-lr !important;
+  -webkit-writing-mode: vertical-lr !important;
+  text-orientation: mixed;
+  width: auto;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  padding: 0.5rem 0.4rem;
   inline-size: clamp(8rem, calc(var(--app-vh) - var(--app-ime-kb) - 14rem), 26rem);
   block-size: 3rem;
   font-size: 20px;
@@ -1567,6 +1654,31 @@ mark.search-mark {
   letter-spacing: 0.04em;
 }
 
+@media (max-width: 720px) {
+  .doc-card {
+    block-size: 3.35rem;
+  }
+
+  .doc-card__open {
+    padding: 0.75rem 0.5rem;
+  }
+
+  .settings__row {
+    padding: 0.8rem 0.65rem;
+  }
+
+  .settings__textarea.mn-input {
+    resize: none;
+    block-size: 6rem;
+  }
+
+  .note-title.mn-input {
+    block-size: 2.4rem;
+    font-size: 18px;
+    padding: 0.42rem 0.32rem;
+  }
+}
+
 @media (max-width: 560px) {
   .auth__card {
     max-block-size: calc(100vw - 1.5rem);
@@ -1644,8 +1756,9 @@ mark.search-mark {
   font-size: 22px;
   font-weight: 600;
   line-height: 1.8;
-  padding-inline-end: 1rem;
-  border-inline-end: 1px dashed var(--app-line-strong);
+  /* block-end = right edge: dashed rule runs alongside the columns, between front and back */
+  padding-block-end: 1.1rem;
+  border-block-end: 1px dashed var(--app-line-strong);
 }
 
 .review-card__back {

@@ -1,3 +1,14 @@
+/* Left rail width, shared with .note-subdoc-index (pages.css) so it sits flush. */
+:root {
+  --editor-toolbar-w: 3.3rem;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --editor-toolbar-w: 3rem;
+  }
+}
+
 /* block-editor inside the note view: left vertical toolbar (Nomio layout),
    Mongolian vertical-lr content unchanged. Palette stays on app tokens. */
 
@@ -50,14 +61,15 @@
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
-  align-items: stretch;
-  gap: 0.4rem;
-  width: auto;
-  max-width: max-content;
+  align-items: center;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  width: var(--editor-toolbar-w);
+  max-width: var(--editor-toolbar-w);
   min-height: 0;
   max-height: 100%;
   height: 100%;
-  padding: 0.65rem 0.5rem;
+  padding: 0.6rem 0.3rem;
   border: 0;
   border-bottom: none;
   border-right: 1px solid var(--app-line);
@@ -84,19 +96,22 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.3rem;
+  gap: 0.25rem;
+  width: 100%;
   flex-shrink: 0;
   touch-action: pan-y;
 }
 
 .note-editor .mgl-editor-scope .toolbar-sep {
-  width: auto;
+  width: 1.45rem;
   height: 1px;
-  margin: 0.15rem 0.1rem;
+  margin: 0.15rem 0;
   background: var(--app-line-strong);
   flex-shrink: 0;
 }
 
+/* Toolbar labels (B, H1, Quote, Bookmark...) are deliberately ROTATED
+   (vertical-lr), same as the rest of the vertical UI. Never force horizontal-tb. */
 .note-editor .mgl-editor-scope .toolbar button {
   writing-mode: vertical-lr;
   -webkit-writing-mode: vertical-lr;
@@ -104,20 +119,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 2.2rem;
   min-height: auto;
-  min-width: 2.25rem;
-  padding: 0.7rem 0.4rem;
-  border: 1px solid var(--app-line);
-  border-radius: 0.45rem;
-  background: color-mix(in srgb, var(--app-bg-2) 92%, transparent);
-  color: var(--app-text);
+  padding: 0.55rem 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--app-muted);
   font-family: var(--app-font-ui);
   font-size: 13px;
+  font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   flex-shrink: 0;
   touch-action: pan-y;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition: background-color 140ms var(--app-ease), border-color 140ms var(--app-ease), color 140ms var(--app-ease);
 }
 
 .note-editor .mgl-editor-scope .toolbar button:hover {
@@ -140,8 +158,10 @@
   writing-mode: horizontal-tb;
   -webkit-writing-mode: horizontal-tb;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  font-size: 11px;
   color: var(--app-muted);
   font-family: var(--app-font-ui);
   flex-shrink: 0;
@@ -149,8 +169,9 @@
 
 .note-editor .mgl-editor-scope .image-size-controls input[type="number"] {
   writing-mode: horizontal-tb;
-  width: 3.5rem;
-  height: 2.1rem;
+  width: 100%;
+  box-sizing: border-box;
+  height: 1.9rem;
   padding: 0.2rem 0.35rem;
   background: var(--app-bg-2);
   border: 1px solid var(--app-line-strong);
@@ -170,8 +191,8 @@
   -webkit-writing-mode: vertical-lr;
   text-orientation: mixed;
   font-family: var(--app-font-mongol);
-  font-size: 20px;
-  line-height: 1.85;
+  font-size: calc(20px * var(--app-font-scale, 1));
+  line-height: 1.88;
   color: var(--app-text);
   background: transparent;
   padding: var(--editor-padding);
@@ -197,20 +218,20 @@
 
 .note-editor .mgl-editor-scope .editor-content h1.block-content,
 .note-editor .mgl-editor-scope .editor-content h1 {
-  font-size: 28px;
+  font-size: calc(28px * var(--app-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.03em;
 }
 
 .note-editor .mgl-editor-scope .editor-content h2.block-content,
 .note-editor .mgl-editor-scope .editor-content h2 {
-  font-size: 24px;
+  font-size: calc(24px * var(--app-font-scale, 1));
   font-weight: 600;
 }
 
 .note-editor .mgl-editor-scope .editor-content h3.block-content,
 .note-editor .mgl-editor-scope .editor-content h3 {
-  font-size: 21px;
+  font-size: calc(21px * var(--app-font-scale, 1));
   font-weight: 600;
 }
 
@@ -329,8 +350,17 @@
   }
 }
 
+/* Upstream draws a 3px cap on top (inline-start) of the quote. Replace it with a
+   bronze rule on the left (block-start) that runs parallel to the Mongolian
+   columns, plus a pale-gold tint. Writing-mode, text-indent, wrapping width and
+   right-hand underline rules are not touched. */
 .note-editor .mgl-editor-scope .editor-content blockquote {
-  border-top-color: var(--app-accent-2);
+  border-top: 0;
+  border-left: 3px solid var(--app-accent-2);
+  background: color-mix(in srgb, var(--app-gold-soft) 45%, transparent);
+  border-radius: 0 0.55rem 0.55rem 0;
+  padding: 0.45rem 0.65rem 0.45rem 0.7rem;
+  margin-left: 0.25rem;
   color: var(--app-muted);
 }
 
@@ -533,14 +563,13 @@
 
 @media (pointer: coarse) {
   .note-editor .mgl-editor-scope .toolbar {
-    padding: 0.55rem 0.45rem;
-    gap: 0.35rem;
+    padding: 0.5rem 0.25rem;
+    gap: 0.28rem;
   }
 
   .note-editor .mgl-editor-scope .toolbar button {
-    min-width: 2.55rem;
-    padding: 0.8rem 0.45rem;
-    font-size: 14px;
+    min-width: 2.2rem;
+    padding: 0.65rem 0.3rem;
   }
 
   .note-editor .mgl-editor-scope .toolbar *,

@@ -31,7 +31,7 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.28s var(--app-ease);
 }
 
 .app-rail__brand {
@@ -40,12 +40,12 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   display: grid;
   place-items: center;
   border-radius: 0.7rem;
-  background: var(--app-accent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--app-accent) 82%, #fff), var(--app-accent));
   color: #fff;
   font-family: var(--app-font-mongol);
   font-size: 20px;
   letter-spacing: 0.04em;
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--app-accent) 28%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--app-accent) 30%, transparent);
 }
 
 .app-rail__rule {
@@ -72,6 +72,7 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
 }
 
 .app-rail__link {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -91,6 +92,21 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
 .app-rail__link.is-active {
   color: var(--app-accent);
   background: var(--app-accent-soft);
+  font-weight: 600;
+}
+
+/* Jade pill on the left edge. Kept INSIDE the link box: .app-rail__links
+   clips overflow (x hidden), so a negative offset would be invisible. */
+.app-rail__link.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0.12rem;
+  top: 24%;
+  bottom: 24%;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--app-accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--app-accent) 45%, transparent);
 }
 
 button.app-rail__link {
@@ -186,6 +202,9 @@ button.app-rail__link {
   width: 100%;
   max-width: 100%;
   overflow: hidden;
+  /* opacity only: a transform here would become the containing block of
+     position:fixed descendants (batch bar, popovers). */
+  animation: app-fade-in 160ms var(--app-ease);
 }
 
 .app-menu-btn,
@@ -203,8 +222,9 @@ button.app-rail__link {
   left: 0;
   /* Out of flex flow so the editor gets the full width. */
   flex: 0 0 0;
-  width: var(--app-rail-w);
-  transform: translateX(-100%);
+  width: calc(var(--app-rail-w) + env(safe-area-inset-left, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  transform: translateX(-104%);
   box-shadow: var(--app-shadow);
   padding-top: calc(1.1rem + env(safe-area-inset-top, 0px));
   pointer-events: none;
@@ -220,9 +240,11 @@ button.app-rail__link {
   position: fixed;
   inset: 0;
   background: var(--app-backdrop);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.22s ease;
   z-index: var(--z-drawer-backdrop);
 }
 
@@ -257,7 +279,7 @@ button.app-rail__link {
 
 /* Editing with virtual keyboard: keep nav off-screen even if drawer was open. */
 body.mgl-ime-mobile-open .app-shell.is-drawer-chrome .app-rail.mn-rail {
-  transform: translateX(-100%);
+  transform: translateX(-104%);
   pointer-events: none;
 }
 
