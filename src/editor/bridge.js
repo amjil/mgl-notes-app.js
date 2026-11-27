@@ -17,6 +17,9 @@ export const EDITABLE_TYPES = new Set([
 // 仅 divider 与 image 完全无检索文本；table 与 bookmark 会将文本汇总写入 row.text 供全文搜索与双链索引使用
 const ATOMIC_TEXTLESS = new Set(['divider', 'image']);
 
+// 闪卡的可选开关/文本字段：编辑器在关闭/清空时不输出，保存时需据此删除旧值
+const FLASHCARD_OPTIONAL_KEYS = ['hint', 'bidirectional', 'suspended'];
+
 function toEditorType(dbType) {
   if (dbType === 'todo') return 'task';
   return dbType || 'paragraph';
@@ -282,6 +285,12 @@ function nodeToRow(node, parentId, orderIndex, prev, doc = globalThis.document) 
   } else if (type === 'table' || type === 'image' || type === 'bookmark' || type === 'flashcard') {
     data = { ...(prevData || {}), ...(node.data || {}) };
     alwaysData = type === 'image' || type === 'bookmark' || type === 'flashcard';
+    if (type === 'flashcard') {
+      // Optional flags are omitted by the editor when off; don't let stale prevData resurrect them.
+      FLASHCARD_OPTIONAL_KEYS.forEach((k) => {
+        if (!node.data || !(k in node.data)) delete data[k];
+      });
+    }
   } else if (type === 'code') {
     const rest = { ...(prevData || {}), ...(node.data || {}) };
     if (!node.data?.lang) delete rest.lang;

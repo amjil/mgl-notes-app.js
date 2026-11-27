@@ -1730,72 +1730,349 @@ mark.search-mark {
 
 /* ---------- Spaced Repetition Review ---------------------------------- */
 
+.review-deck-host {
+  flex: 0 0 auto;
+}
+
+.review-deck-host .mn-select-host {
+  min-block-size: 2.3rem;
+  inline-size: clamp(7rem, 24vh, 13rem);
+  border-radius: 0.6rem;
+}
+
+.review-stats {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.review-stat {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.3rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--app-line);
+  background: color-mix(in srgb, var(--app-bg-2) 88%, transparent);
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
+.review-stat__num {
+  writing-mode: horizontal-tb;
+  font-family: var(--app-font-ui);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--app-text);
+}
+
+.review-stat--due .review-stat__num { color: var(--app-accent-2); }
+.review-stat--new .review-stat__num { color: var(--app-daily-color); }
+.review-stat--done .review-stat__num { color: var(--app-accent); }
+
 .review-stage {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+  justify-content: center;
   height: 100%;
+  min-height: 0;
 }
 
 .review-card {
+  position: relative;
   display: flex;
-  flex-direction: column;
+  flex-direction: column; /* vertical-lr: columns flow left -> right */
   align-items: stretch;
-  gap: 1.25rem;
-  height: min(76vh, 34rem);
-  min-block-size: 16rem;
-  padding: 1.5rem 1.25rem;
-  border: 1px solid var(--app-line);
-  border-block-start: 3px solid var(--app-accent);
-  border-radius: 0.85rem;
+  gap: 1.15rem;
+  height: min(82vh, 38rem);
+  max-height: 100%;
+  min-block-size: min(22rem, 80vw);
+  max-block-size: min(56rem, 92vw);
+  padding: 1.35rem 1.25rem 1.35rem 1.55rem;
+  border: 1px solid var(--app-line-strong);
+  border-radius: 1.05rem;
   background: var(--app-surface-elevated);
-  box-shadow: var(--app-card-shadow);
+  box-shadow: var(--app-shadow);
   box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  cursor: pointer;
+}
+
+.review-card.is-revealed {
+  cursor: default;
+}
+
+/* Slim progress rail along the left edge of the card (fills top -> bottom) */
+.review-progress {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: color-mix(in srgb, var(--app-line) 75%, transparent);
+  border-radius: 1.05rem 0 0 1.05rem;
+  overflow: hidden;
+}
+
+.review-progress__fill {
+  width: 100%;
+  background: linear-gradient(180deg, var(--app-accent), var(--app-accent-2));
+  transition: inline-size 260ms var(--app-ease);
+}
+
+.review-card__meta {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+  padding-block-end: 0.85rem;
+  border-block-end: 1px solid var(--app-line);
 }
 
 .review-card__source {
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--app-muted);
   text-decoration: none;
+  max-inline-size: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .review-card__source:hover {
   color: var(--app-accent);
 }
 
-.review-card__front {
-  font-size: 22px;
+.review-pill {
+  padding: 0.35rem 0.25rem;
+  border-radius: 999px;
+  font-size: 11px;
   font-weight: 600;
-  line-height: 1.8;
-  /* block-end = right edge: dashed rule runs alongside the columns, between front and back */
-  padding-block-end: 1.1rem;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  white-space: nowrap;
+}
+
+.review-pill--new {
+  background: color-mix(in srgb, var(--app-daily-color) 16%, transparent);
+  color: var(--app-daily-color);
+}
+
+.review-pill--due {
+  background: var(--app-gold-soft);
+  color: var(--app-accent-2);
+}
+
+.review-pill--rev {
+  writing-mode: horizontal-tb;
+  padding: 0.15rem 0.35rem;
+  font-family: var(--app-font-ui);
+}
+
+.review-card__suspend {
+  margin-inline-start: auto;
+  writing-mode: horizontal-tb;
+  padding: 0.3rem 0.45rem;
+  font-size: 13px;
+}
+
+.review-card__front,
+.review-card__hint,
+.review-card__back {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.review-card__front {
+  flex: 1 1 auto;
+  min-block-size: 5rem;
+  font-size: calc(23px * var(--app-font-scale, 1));
+  font-weight: 600;
+  line-height: 1.85;
+  padding-block-end: 1rem;
   border-block-end: 1px dashed var(--app-line-strong);
 }
 
+.review-card__hint {
+  flex: 0 1 auto;
+  padding: 0.65rem 0.55rem;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--app-gold-soft) 65%, transparent);
+  color: var(--app-muted);
+  font-size: calc(16px * var(--app-font-scale, 1));
+  line-height: 1.75;
+}
+
+.review-card__hint-btn {
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+
 .review-card__back {
-  font-size: 19px;
-  line-height: 1.8;
-  color: var(--app-accent);
   flex: 1 1 auto;
+  min-block-size: 5rem;
+  font-size: calc(20px * var(--app-font-scale, 1));
+  line-height: 1.85;
+  color: var(--app-accent);
+  animation: app-fade-in 180ms var(--app-ease);
+}
+
+.review-card__side-tag {
+  writing-mode: horizontal-tb;
+  flex: 0 0 auto;
+  min-width: 1.5rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.45rem;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font: 700 11px/1.2 var(--app-font-ui);
+  text-align: center;
+}
+
+.review-card__side-tag--hint,
+.review-card__side-tag--back {
+  background: var(--app-gold-soft);
+  color: var(--app-accent-2);
+}
+
+.review-card__text,
+.review-card__hint-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.review-card__reveal-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.review-card__reveal {
+  min-inline-size: 9rem;
+  padding: 1.1rem 0.7rem;
+  font-size: 16px;
 }
 
 .review-card__grades {
+  flex: 0 0 auto;
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  flex-direction: row; /* inline axis is vertical: 4 buttons stack top -> bottom */
+  align-items: stretch;
+  gap: 0.45rem;
 }
 
+.review-grade-btn {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.65rem 0.45rem;
+}
+
+.review-grade-btn__key,
 .review-grade-btn__days {
+  writing-mode: horizontal-tb;
   font-family: var(--app-font-ui);
   font-size: 11px;
-  opacity: 0.75;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.review-grade-btn--again {
+  color: var(--app-danger);
+  border-color: color-mix(in srgb, var(--app-danger) 35%, var(--app-line));
+}
+.review-grade-btn--again:hover {
+  background: var(--app-danger-soft);
+}
+
+.review-grade-btn--hard {
+  color: var(--app-accent-2);
+  border-color: color-mix(in srgb, var(--app-accent-2) 38%, var(--app-line));
+}
+.review-grade-btn--hard:hover {
+  background: var(--app-gold-soft);
+}
+
+.review-grade-btn--good {
+  background: var(--app-accent);
+  border-color: var(--app-accent);
+  color: #fff;
+}
+.review-grade-btn--good:hover {
+  background: color-mix(in srgb, var(--app-accent) 88%, #000);
+}
+
+.review-grade-btn--easy {
+  color: var(--app-daily-color);
+  border-color: color-mix(in srgb, var(--app-daily-color) 38%, var(--app-line));
 }
 
 .review-done {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 1.1rem;
+  padding: 1.6rem 1.4rem;
+  border: 1px solid var(--app-line-strong);
+  border-block-start: 3px solid var(--app-accent);
+  border-radius: 1rem;
+  background: var(--app-surface-elevated);
+  box-shadow: var(--app-card-shadow);
+}
+
+.review-done__badge {
+  writing-mode: horizontal-tb;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font: 700 18px/1 var(--app-font-ui);
+}
+
+.review-done__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.review-done__summary {
+  display: flex;
+  flex-direction: row;
+  gap: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .review-card {
+    height: calc(100% - 0.5rem);
+    min-block-size: min(19rem, 84vw);
+    padding: 1rem 0.9rem 1rem 1.2rem;
+    gap: 0.85rem;
+  }
+
+  .review-card__grades {
+    gap: 0.35rem;
+  }
 }
 
 

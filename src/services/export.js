@@ -90,7 +90,9 @@ function exportBlockContentHtml(node, ordPath) {
     const data = node.data || {};
     const front = escapeHtmlText(data.front ?? node.text ?? '');
     const back = escapeHtmlText(data.back ?? '');
+    const hint = escapeHtmlText(data.hint ?? '');
     return `<div class="block-flashcard"><div class="fc-q">Q: ${front}</div>`
+      + (hint ? `<div class="fc-h">? ${hint}</div>` : '')
       + (back ? `<div class="fc-a">A: ${back}</div>` : '')
       + '</div>';
   }

@@ -143,7 +143,17 @@ const MN = {
   "gradeAgain": "ᠳᠠᠬᠢᠬᠤ",
   "gradeHard": "ᠪᠡᠷᠬᠡ",
   "gradeGood": "ᠰᠠᠶᠢᠨ",
-  "gradeEasy": "ᠠᠮᠠᠷ"
+  "gradeEasy": "ᠠᠮᠠᠷ",
+  "fcHint": "ᠰᠠᠨᠠᠭᠤᠯᠭ᠎ᠠ",
+  "fcHintPlaceholder": "ᠰᠠᠨᠠᠭᠤᠯᠭ᠎ᠠ (ᠰᠣᠩᠭᠣᠯᠲᠠ)…",
+  "fcBidirectional": "ᠬᠣᠶᠠᠷ ᠴᠢᠭᠯᠡᠯ",
+  "fcSuspend": "ᠲᠦᠷ ᠵᠣᠭᠰᠣᠭᠠᠬᠤ",
+  "fcSuspended": "ᠳᠠᠪᠲᠠᠯᠭ᠎ᠠ ᠠᠴᠠ ᠲᠦᠷ ᠬᠠᠰᠤᠪᠠ",
+  "reviewDeck": "ᠪᠦᠯᠦᠭ",
+  "reviewDue": "ᠬᠦᠯᠢᠶᠡᠵᠦ ᠪᠤᠢ",
+  "reviewNew": "ᠰᠢᠨ᠎ᠡ",
+  "reviewMastered": "ᠡᠵᠡᠮᠰᠢᠭᠰᠡᠨ",
+  "reviewAccuracy": "ᠣᠨᠣᠪᠴᠢ"
 };
 
 const EN = {
@@ -294,7 +304,17 @@ const EN = {
   "gradeAgain": "Again",
   "gradeHard": "Hard",
   "gradeGood": "Good",
-  "gradeEasy": "Easy"
+  "gradeEasy": "Easy",
+  "fcHint": "Hint",
+  "fcHintPlaceholder": "Hint (optional)…",
+  "fcBidirectional": "Study both directions (Q⇄A)",
+  "fcSuspend": "Suspend card",
+  "fcSuspended": "Card suspended from review",
+  "reviewDeck": "Deck",
+  "reviewDue": "Due",
+  "reviewNew": "New",
+  "reviewMastered": "Mastered",
+  "reviewAccuracy": "Retention"
 };
 
 const DICTS = { mn: MN, en: EN };
