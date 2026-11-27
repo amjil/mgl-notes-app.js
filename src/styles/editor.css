@@ -184,7 +184,6 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
   width: 100%;
   box-sizing: border-box;
   height: 1.9rem;
-  padding: 0.2rem 0.35rem;
   background: var(--app-bg-2);
   border: 1px solid var(--app-line-strong);
   border-radius: 0.45rem;

@@ -1822,3 +1822,8 @@ mark.search-mark {
 body.mgl-ime-mobile-open .note-view:has(.note-view__editor):not(:has(.note-view__head:focus-within)) > .note-view__head {
   display: none;
 }
+
+/* Reclaim right-edge rail width while mobile keyboard is open for editing */
+body.mgl-ime-mobile-open .note-view > .backlinks {
+  display: none;
+}

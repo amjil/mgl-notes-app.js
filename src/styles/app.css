@@ -280,7 +280,7 @@ textarea.mn-input {
 .app-confirm-root {
   position: fixed;
   inset: 0;
-  bottom: var(--app-ime-kb, 0px);
+  bottom: calc(var(--app-ime-kb, 0px) + var(--app-ime-cand, 0px));
   z-index: var(--z-confirm);
   display: grid;
   place-items: center;
@@ -463,7 +463,7 @@ textarea.mn-input {
 .cmd-palette-backdrop {
   position: fixed;
   inset: 0;
-  bottom: var(--app-ime-kb, 0px);
+  bottom: calc(var(--app-ime-kb, 0px) + var(--app-ime-cand, 0px));
   z-index: var(--z-confirm);
   display: grid;
   place-items: center;

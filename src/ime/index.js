@@ -189,11 +189,15 @@ function inNode(event, node) {
   return path.includes(node) || node === event.target || node.contains?.(event.target);
 }
 
+let refreshKeyboardMetrics = () => {};
+
 function dismissVirtualIme(ime) {
   ime.core?.setState?.({ keyboardVisible: false, candidateVisible: false, candidates: [], composition: '' });
   ime.hideCandidates?.();
   ime.hideKeyboard?.();
   if (ime.candidatesEl) ime.candidatesEl.visible = false;
+  // Ensure --app-ime-kb, --app-ime-cand, and body.mgl-ime-mobile-open reset immediately
+  refreshKeyboardMetrics();
 }
 
 export function dismissOwnedIme() {
@@ -304,8 +308,6 @@ function measureCandidatesHeight() {
   });
   return maxH;
 }
-
-let refreshKeyboardMetrics = () => {};
 
 /** Keep every mobile instance's candidate bar above the virtual keyboard. */
 export function syncMobileCandidateBars() {

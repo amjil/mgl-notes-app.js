@@ -54,12 +54,16 @@ function bySiblingOrder(a, b) {
   return String(a.id).localeCompare(String(b.id));
 }
 
-/** Active blocks in reading order (parent, then sibling order). */
+/** Active blocks in reading order (parent, then sibling order); orphans promoted to root. */
 export function orderedBlocks(blocks) {
+  const active = (blocks || []).filter((block) => block && !block.deleted_at);
+  const validIds = new Set(active.map((b) => b.id));
   const children = new Map();
-  (blocks || []).forEach((block) => {
-    if (!block || block.deleted_at) return;
-    const key = block.parent_id || '';
+
+  active.forEach((block) => {
+    const key = (block.parent_id && block.parent_id !== block.id && validIds.has(block.parent_id))
+      ? block.parent_id
+      : '';
     if (!children.has(key)) children.set(key, []);
     children.get(key).push(block);
   });
@@ -76,6 +80,15 @@ export function orderedBlocks(blocks) {
     });
   };
   walk('');
+
+  // Recover any disconnected parent cycles so they remain searchable
+  active.forEach((block) => {
+    if (!seen.has(block.id)) {
+      seen.add(block.id);
+      out.push(block);
+      walk(block.id);
+    }
+  });
   return out;
 }
 
