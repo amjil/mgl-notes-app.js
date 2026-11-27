@@ -1734,10 +1734,18 @@ mark.search-mark {
   flex: 0 0 auto;
 }
 
+/* Shrink-wrap vertical select height to its label instead of stretching to 24vh */
 .review-deck-host .mn-select-host {
   min-block-size: 2.3rem;
-  inline-size: clamp(7rem, 24vh, 13rem);
+  inline-size: auto;
+  min-inline-size: 4.5rem;
+  max-inline-size: 12rem;
   border-radius: 0.6rem;
+}
+
+.review-deck-host .mn-select-trigger {
+  padding: 0.55rem 0.45rem;
+  min-inline-size: 0;
 }
 
 .review-stats {
@@ -1745,15 +1753,15 @@ mark.search-mark {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .review-stat {
   display: inline-flex;
   flex-direction: row;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.35rem 0.3rem;
+  gap: 0.3rem;
+  padding: 0.4rem 0.32rem;
   border-radius: 0.55rem;
   border: 1px solid var(--app-line);
   background: color-mix(in srgb, var(--app-bg-2) 88%, transparent);
@@ -1773,13 +1781,17 @@ mark.search-mark {
 .review-stat--new .review-stat__num { color: var(--app-daily-color); }
 .review-stat--done .review-stat__num { color: var(--app-accent); }
 
+/* Expand across the full page-inner width and center the card safely */
 .review-stage {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
+  justify-content: safe center;
   height: 100%;
   min-height: 0;
+  box-sizing: border-box;
 }
 
 .review-card {
@@ -1787,12 +1799,12 @@ mark.search-mark {
   display: flex;
   flex-direction: column; /* vertical-lr: columns flow left -> right */
   align-items: stretch;
-  gap: 1.15rem;
+  gap: 1.2rem;
   height: min(82vh, 38rem);
   max-height: 100%;
-  min-block-size: min(22rem, 80vw);
+  min-block-size: min(26rem, 84vw);
   max-block-size: min(56rem, 92vw);
-  padding: 1.35rem 1.25rem 1.35rem 1.55rem;
+  padding: 1.55rem 1.35rem 1.35rem;
   border: 1px solid var(--app-line-strong);
   border-radius: 1.05rem;
   background: var(--app-surface-elevated);
@@ -1807,22 +1819,24 @@ mark.search-mark {
   cursor: default;
 }
 
-/* Slim progress rail along the left edge of the card (fills top -> bottom) */
+/* Top horizontal progress bar matching Mongolian left-to-right column flow */
 .review-progress {
   position: absolute;
   top: 0;
-  bottom: 0;
   left: 0;
-  width: 4px;
-  background: color-mix(in srgb, var(--app-line) 75%, transparent);
-  border-radius: 1.05rem 0 0 1.05rem;
+  right: 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--app-line-strong) 45%, transparent);
+  border-radius: 1.05rem 1.05rem 0 0;
   overflow: hidden;
+  pointer-events: none;
 }
 
 .review-progress__fill {
-  width: 100%;
-  background: linear-gradient(180deg, var(--app-accent), var(--app-accent-2));
-  transition: inline-size 260ms var(--app-ease);
+  height: 100%;
+  min-width: 10px;
+  background: linear-gradient(90deg, var(--app-accent), var(--app-accent-2));
+  transition: width 260ms var(--app-ease);
 }
 
 .review-card__meta {
@@ -1830,8 +1844,8 @@ mark.search-mark {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 0.55rem;
-  padding-block-end: 0.85rem;
+  gap: 0.65rem;
+  padding-block-end: 0.9rem;
   border-block-end: 1px solid var(--app-line);
 }
 
@@ -1851,10 +1865,11 @@ mark.search-mark {
 }
 
 .review-pill {
-  padding: 0.35rem 0.25rem;
+  padding: 0.5rem 0.35rem;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1.25;
   background: var(--app-accent-soft);
   color: var(--app-accent);
   white-space: nowrap;
@@ -1872,14 +1887,17 @@ mark.search-mark {
 
 .review-pill--rev {
   writing-mode: horizontal-tb;
-  padding: 0.15rem 0.35rem;
+  padding: 0.18rem 0.38rem;
   font-family: var(--app-font-ui);
 }
 
+/* Physical margin-top: auto reliably pins the horizontal-tb icon to the bottom of the vertical column */
 .review-card__suspend {
-  margin-inline-start: auto;
+  margin-top: auto;
   writing-mode: horizontal-tb;
-  padding: 0.3rem 0.45rem;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
   font-size: 13px;
 }
 
@@ -1889,7 +1907,7 @@ mark.search-mark {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 0.55rem;
+  gap: 0.6rem;
   min-height: 0;
   overflow-x: auto;
   overflow-y: hidden;
@@ -1897,11 +1915,16 @@ mark.search-mark {
 
 .review-card__front {
   flex: 1 1 auto;
-  min-block-size: 5rem;
+  min-block-size: 6rem;
+  padding-block-start: 0.15rem;
   font-size: calc(23px * var(--app-font-scale, 1));
   font-weight: 600;
   line-height: 1.85;
-  padding-block-end: 1rem;
+}
+
+/* Only show the dashed divider once the answer column is revealed */
+.review-card.is-revealed .review-card__front {
+  padding-block-end: 1.05rem;
   border-block-end: 1px dashed var(--app-line-strong);
 }
 
@@ -1922,7 +1945,7 @@ mark.search-mark {
 
 .review-card__back {
   flex: 1 1 auto;
-  min-block-size: 5rem;
+  min-block-size: 6rem;
   font-size: calc(20px * var(--app-font-scale, 1));
   line-height: 1.85;
   color: var(--app-accent);
@@ -1932,8 +1955,8 @@ mark.search-mark {
 .review-card__side-tag {
   writing-mode: horizontal-tb;
   flex: 0 0 auto;
-  min-width: 1.5rem;
-  padding: 0.2rem 0.35rem;
+  min-width: 1.55rem;
+  padding: 0.22rem 0.35rem;
   border-radius: 0.45rem;
   background: var(--app-accent-soft);
   color: var(--app-accent);
@@ -1955,25 +1978,49 @@ mark.search-mark {
   word-break: break-word;
 }
 
+/* Subtle right action bay for the Reveal button before flip */
 .review-card__reveal-wrap {
   flex: 0 0 auto;
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
+  gap: 0.65rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--app-line);
 }
 
 .review-card__reveal {
-  min-inline-size: 9rem;
-  padding: 1.1rem 0.7rem;
+  min-inline-size: 9.5rem;
+  padding: 1.15rem 0.7rem;
   font-size: 16px;
+}
+
+.review-card__kbd {
+  writing-mode: horizontal-tb;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--app-line-strong);
+  background: color-mix(in srgb, var(--app-bg-3) 65%, transparent);
+  color: var(--app-muted);
+  font: 600 11px/1.2 var(--app-font-ui);
+  letter-spacing: 0.03em;
+}
+
+@media (pointer: coarse) {
+  .review-card__kbd {
+    display: none;
+  }
 }
 
 .review-card__grades {
   flex: 0 0 auto;
   display: flex;
-  flex-direction: row; /* inline axis is vertical: 4 buttons stack top -> bottom */
+  flex-direction: row;
   align-items: stretch;
   gap: 0.45rem;
+  padding-block-start: 0.9rem;
+  border-block-start: 1px solid var(--app-line);
 }
 
 .review-grade-btn {
@@ -2066,7 +2113,7 @@ mark.search-mark {
   .review-card {
     height: calc(100% - 0.5rem);
     min-block-size: min(19rem, 84vw);
-    padding: 1rem 0.9rem 1rem 1.2rem;
+    padding: 1.25rem 0.9rem 1rem;
     gap: 0.85rem;
   }
 

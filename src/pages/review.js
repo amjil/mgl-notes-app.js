@@ -298,12 +298,15 @@ export function mountReview(container) {
       return;
     }
 
-    const pct = Math.min(100, Math.round((index / total) * 100));
+    // Progress: count the current card as half-done once its answer is revealed.
+    const pct = total > 0
+      ? Math.min(100, Math.round(((index + (revealed ? 0.5 : 0)) / total) * 100))
+      : 100;
     progressEl.textContent = `${index + 1} / ${total}`;
     const card = queue[index];
 
     const progressBar = h('div', { class: 'review-progress', 'aria-hidden': 'true' },
-      h('div', { class: 'review-progress__fill', style: `inline-size: ${pct}%` }));
+      h('div', { class: 'review-progress__fill', style: `width: ${pct}%` }));
 
     const stageLabel = card.stage === 'new'
       ? t('reviewNew')
@@ -369,7 +372,8 @@ export function mountReview(container) {
             revealed = true;
             render();
           },
-        }, t('reviewShowAnswer')))
+        }, t('reviewShowAnswer')),
+        h('span', { class: 'review-card__kbd', 'aria-hidden': 'true' }, 'Space'))
       : h('div', { class: 'review-card__grades' },
         ...[
           { grade: 0, key: '1', label: t('gradeAgain'), cls: 'review-grade-btn--again' },
