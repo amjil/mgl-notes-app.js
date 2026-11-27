@@ -468,9 +468,9 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     isReadOnly() {
       return readOnly;
     },
-    async destroy() {
+    async destroy({ flush: shouldFlush = true } = {}) {
       if (destroyed) return;
-      await flush();
+      if (shouldFlush) await flush();
       destroyed = true;
       clearTimeout(timer);
       scheduleDecorate.cancel?.();

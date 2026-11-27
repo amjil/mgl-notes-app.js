@@ -2,18 +2,19 @@ import { portal } from 'mgl-common-ui';
 import { ensureDaily, listDocuments } from '../services/notes.js';
 import { exportDocument, shareDocument } from '../services/export.js';
 import { firstSync } from '../sync/sync.js';
+import { loggedIn } from '../session.js';
 import { on } from '../events.js';
 import { navigate } from '../router.js';
 import { t } from '../i18n.js';
 import { dailyTemplateLines } from '../prefs.js';
-import { addDays, dateTitle, h, parseDateTitle } from '../util.js';
+import { addDays, dateTitle, h, parseDateTitle, trapFocus } from '../util.js';
 import { createBacklinksPanel } from '../ui/backlinks.js';
 import { toast } from '../ui/toast.js';
 import { mountNoteView } from './note-view.js';
 
 const FIRST_SYNC_WAIT_MS = 4000;
 
-async function openCalendarPicker(initialDate, onPick) {
+async function openCalendarPicker(initialDate, onPick, onRegisterClose) {
   const dailyDocs = await listDocuments({ type: 'daily' });
   const existingDates = new Set(dailyDocs.map((d) => d.title));
 
@@ -25,8 +26,14 @@ async function openCalendarPicker(initialDate, onPick) {
   const grid = h('div', { class: 'cal-picker__grid' });
   const monthLabel = h('span', { class: 'cal-picker__title' });
 
+  let closed = false;
+  let releaseTrap = () => {};
   const close = () => {
+    if (closed) return;
+    closed = true;
+    onRegisterClose?.(null);
     window.removeEventListener('keydown', onKey, true);
+    releaseTrap();
     backdrop.remove();
   };
   const onKey = (e) => {
@@ -68,6 +75,7 @@ async function openCalendarPicker(initialDate, onPick) {
     h('button', {
       type: 'button',
       class: 'btn btn--ghost cal-picker__nav',
+      'aria-label': t('prevDay'),
       onclick: () => {
         viewMonth -= 1;
         if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
@@ -78,6 +86,7 @@ async function openCalendarPicker(initialDate, onPick) {
     h('button', {
       type: 'button',
       class: 'btn btn--ghost cal-picker__nav',
+      'aria-label': t('nextDay'),
       onclick: () => {
         viewMonth += 1;
         if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
@@ -88,6 +97,8 @@ async function openCalendarPicker(initialDate, onPick) {
   const panel = h('div', {
     class: 'cal-picker',
     role: 'dialog',
+    'aria-modal': 'true',
+    'aria-label': t('daily'),
     onclick: (e) => e.stopPropagation(),
   }, head, grid);
 
@@ -97,8 +108,11 @@ async function openCalendarPicker(initialDate, onPick) {
   }, panel);
 
   renderMonth();
+  onRegisterClose?.(close);
   window.addEventListener('keydown', onKey, true);
   portal(backdrop);
+  releaseTrap = trapFocus(panel);
+  (grid.querySelector('.is-selected, .is-today') || grid.querySelector('button'))?.focus();
 }
 
 /** Daily note for a date (default today); type "daily", title YYYY-MM-DD, not renamable. */
@@ -109,22 +123,31 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
 
   // Pull first so the daily note another device already created is reused.
   await Promise.race([firstSync(), new Promise((r) => setTimeout(r, FIRST_SYNC_WAIT_MS))]);
+  if (!loggedIn()) return { destroy() {} };
+
   const doc = await ensureDaily(title, { paragraphs: dailyTemplateLines() });
+
+  let alive = true;
+  let rollingOver = false;
+  let closeCalendar = null;
 
   const go = (d) => navigate(`/today/${dateTitle(d)}`);
   let view = null;
+
   const readBtn = h('button', {
     type: 'button',
     class: 'btn btn--ghost note-read-btn',
     title: t('readingMode'),
     onclick: () => {
       if (!view) return;
-      const next = !view.isReading();
-      view.setReading(next);
-      readBtn.textContent = next ? t('exitReading') : t('readingMode');
-      readBtn.title = readBtn.textContent;
+      view.setReading(!view.isReading());
     },
   }, t('readingMode'));
+
+  const syncReadButton = (isReading) => {
+    readBtn.textContent = isReading ? t('exitReading') : t('readingMode');
+    readBtn.title = readBtn.textContent;
+  };
 
   const more = h('details', { class: 'note-more' },
     h('summary', { class: 'btn btn--ghost', title: t('more') }, '⋯'),
@@ -133,6 +156,8 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
         type: 'button',
         class: 'note-more__item',
         onclick: async () => {
+          more.open = false;
+          await view?.session?.flush?.();
           await exportDocument(doc.id, 'text');
           toast(t('exportDone'));
         },
@@ -141,7 +166,19 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
         type: 'button',
         class: 'note-more__item',
         onclick: async () => {
+          more.open = false;
+          await view?.session?.flush?.();
+          await exportDocument(doc.id, 'html');
+          toast(t('exportDone'));
+        },
+      }, t('exportHtml')),
+      h('button', {
+        type: 'button',
+        class: 'note-more__item',
+        onclick: async () => {
+          more.open = false;
           try {
+            await view?.session?.flush?.();
             const shared = await shareDocument(doc.id);
             if (!shared) toast(t('exportDone'));
           } catch (e) {
@@ -150,12 +187,27 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
         },
       }, t('share'))));
 
+  const onOutsideMorePointer = (e) => {
+    if (more.open && !more.contains(e.target)) more.open = false;
+  };
+  const onMoreEsc = (e) => {
+    if (e.key === 'Escape' && more.open) more.open = false;
+  };
+  document.addEventListener('pointerdown', onOutsideMorePointer, true);
+  window.addEventListener('keydown', onMoreEsc);
+
   const head = [
     h('h1', { class: 'page-head__title' }, isToday ? t('today') : t('daily')),
     h('button', {
       type: 'button',
       class: 'btn btn--ghost note-date mn-upright',
-      onclick: () => void openCalendarPicker(date, go),
+      onclick: () => {
+        closeCalendar?.();
+        void openCalendarPicker(date, go, (fn) => {
+          closeCalendar = fn;
+          if (!alive && fn) fn();
+        });
+      },
     }, title),
     h('div', { class: 'page-head__group' },
       h('button', { type: 'button', class: 'btn btn--ghost', title: t('prevDay'), onclick: () => go(addDays(date, -1)) },
@@ -167,31 +219,47 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
     h('div', { class: 'note-view__actions' }, readBtn, more),
   ];
 
-  view = mountNoteView(container, { head, documentId: doc.id, focusBlockId: query.block || null });
+  view = mountNoteView(container, {
+    head,
+    documentId: doc.id,
+    focusBlockId: query.block || null,
+    onReadingChange: syncReadButton,
+  });
   const backlinks = createBacklinksPanel(title, { excludeDocumentId: doc.id });
   container.querySelector('.note-view')?.append(backlinks.root);
-  const offLinks = on('blocks-changed', () => { void backlinks.refresh(); });
+  const offLinks = on('blocks-changed', () => {
+    if (alive) void backlinks.refresh();
+  });
 
   const isDefaultTodayRoute = !params[0];
 
   const checkMidnightRollover = async () => {
-    if (!isDefaultTodayRoute || document.visibilityState === 'hidden') return;
+    if (!alive || rollingOver || !isDefaultTodayRoute || document.visibilityState === 'hidden') return;
     const nowTitle = dateTitle(new Date());
     if (nowTitle !== title) {
+      rollingOver = true;
       await view?.session?.flush?.();
-      navigate('/today', { replace: true });
+      if (alive) navigate('/today', { replace: true });
     }
   };
 
   const midnightTimer = isDefaultTodayRoute
     ? setInterval(checkMidnightRollover, 60 * 1000)
     : 0;
-  document.addEventListener('visibilitychange', checkMidnightRollover);
+  if (isDefaultTodayRoute) {
+    document.addEventListener('visibilitychange', checkMidnightRollover);
+  }
 
   return {
     async destroy() {
+      alive = false;
+      closeCalendar?.();
+      document.removeEventListener('pointerdown', onOutsideMorePointer, true);
+      window.removeEventListener('keydown', onMoreEsc);
       if (midnightTimer) clearInterval(midnightTimer);
-      document.removeEventListener('visibilitychange', checkMidnightRollover);
+      if (isDefaultTodayRoute) {
+        document.removeEventListener('visibilitychange', checkMidnightRollover);
+      }
       offLinks();
       backlinks.destroy?.();
       await view.destroy();

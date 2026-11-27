@@ -1,3 +1,4 @@
+import { portal } from 'mgl-common-ui';
 import {
   createDocument,
   deleteDocument,
@@ -36,9 +37,15 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     return { destroy() {} };
   }
 
+  let alive = true;
+  let deleted = false;
+  let dismissSubdocIndex = false;
+  let closeActiveModal = null;
+
   async function pickAndMoveParent() {
     const all = (await listDocuments({ type: 'normal' })).filter((d) => d.id !== id);
-    // 排除自己的后代节点，防止成环
+    if (!alive) return undefined;
+    // Exclude descendants to prevent parent cycles
     const byParent = new Map();
     all.forEach((d) => {
       const pid = d.parent_id || null;
@@ -55,8 +62,8 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     walk(id);
     const candidates = all.filter((d) => !descendants.has(d.id));
 
-    // 构建竖排选择弹窗
     return new Promise((resolve) => {
+      let settled = false;
       let releaseTrap = () => {};
       const onKey = (e) => {
         if (e.key !== 'Escape') return;
@@ -64,7 +71,11 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         e.stopPropagation();
         close(undefined);
       };
+      const cancel = () => close(undefined);
       const close = (val) => {
+        if (settled) return;
+        settled = true;
+        if (closeActiveModal === cancel) closeActiveModal = null;
         window.removeEventListener('keydown', onKey, true);
         releaseTrap();
         root.remove();
@@ -82,14 +93,15 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
           onclick: () => close(cand.id),
         }, h('span', { class: 'cmd-palette__label' }, cand.title || t('untitled')))));
 
-      const panel = h('div', { class: 'cmd-palette', role: 'dialog', 'aria-label': t('moveDocument') },
+      const panel = h('div', { class: 'cmd-palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('moveDocument') },
         h('div', { class: 'cmd-palette__input', style: 'display:flex;align-items:center;font-weight:600' }, t('moveDocument')),
         listEl);
       const root = h('div', {
         class: 'cmd-palette-backdrop',
         onclick: (e) => { if (e.target === root) close(undefined); },
       }, panel);
-      document.body.append(root);
+      closeActiveModal = cancel;
+      portal(root);
       window.addEventListener('keydown', onKey, true);
       releaseTrap = trapFocus(panel);
       (listEl.querySelector('.is-active') || listEl.querySelector('button'))?.focus();
@@ -106,11 +118,16 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     lang: 'mn-Mong',
   });
 
+  const conflictBanner = h('div', {
+    class: 'conflict-banner',
+    title: t('conflictNotice'),
+    hidden: !isConflictTitle(doc.title),
+  }, t('conflictBadge'));
+
   const backlinks = createBacklinksPanel(doc.title || '', { excludeDocumentId: id });
   const childrenEl = h('div', { class: 'note-children', hidden: true });
   const subdocIndexEl = h('div', { class: 'note-subdoc-index', hidden: true });
 
-  /** 判断当前编辑器是否完全没有实质内容 */
   function isEditorContentEmpty() {
     try {
       const tree = view?.session?.editor?.getBlocks?.() || [];
@@ -136,11 +153,12 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
   let cachedKids = [];
 
   function syncSubdocIndexVisibility() {
-    const showIndex = cachedKids.length > 0 && isEditorContentEmpty();
+    const showIndex = !dismissSubdocIndex && cachedKids.length > 0 && isEditorContentEmpty();
     subdocIndexEl.hidden = !showIndex;
   }
 
   const saveTitle = async () => {
+    if (deleted) return;
     const title = input.value.trim();
     try {
       await updateDocumentTitle(id, title);
@@ -149,25 +167,41 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
       toast(isQuotaError(e) ? t('storageFull') : t('saveFailed'), { kind: 'error', ms: 5000 });
       return;
     }
+    conflictBanner.hidden = !isConflictTitle(title);
     backlinks.setTitle(title);
   };
   const saveSoon = debounce(saveTitle, TITLE_DEBOUNCE_MS);
   input.addEventListener('input', saveSoon);
-  input.addEventListener('blur', () => { saveSoon.cancel(); void saveTitle(); });
+  input.addEventListener('blur', async () => {
+    saveSoon.cancel();
+    if (titleIme) await commitPending(titleIme.ime);
+    await saveTitle();
+  });
 
   let view = null;
+  let titleIme = null;
+
+  async function flushBeforeExport() {
+    if (titleIme) await commitPending(titleIme.ime);
+    saveSoon.cancel();
+    await saveTitle();
+    await view?.session?.flush?.();
+  }
+
   const readBtn = h('button', {
     type: 'button',
     class: 'btn btn--ghost note-read-btn',
     title: t('readingMode'),
     onclick: () => {
       if (!view) return;
-      const next = !view.isReading();
-      view.setReading(next);
-      readBtn.textContent = next ? t('exitReading') : t('readingMode');
-      readBtn.title = readBtn.textContent;
+      view.setReading(!view.isReading());
     },
   }, t('readingMode'));
+
+  const syncReadButton = (isReading) => {
+    readBtn.textContent = isReading ? t('exitReading') : t('readingMode');
+    readBtn.title = readBtn.textContent;
+  };
 
   const more = h('details', { class: 'note-more' },
     h('summary', { class: 'btn btn--ghost', title: t('more') }, '⋯'),
@@ -187,10 +221,9 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         onclick: async () => {
           more.open = false;
           const nextParentId = await pickAndMoveParent();
-          if (nextParentId === undefined) return;
+          if (nextParentId === undefined || !alive) return;
           const moved = await moveDocument(id, nextParentId);
-          if (moved) {
-            // 重新挂载刷新面包屑父链接
+          if (moved && alive) {
             navigate(`/doc/${id}`, { replace: true });
           }
         },
@@ -199,6 +232,8 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         type: 'button',
         class: 'note-more__item',
         onclick: async () => {
+          more.open = false;
+          await flushBeforeExport();
           await exportDocument(id, 'text');
           toast(t('exportDone'));
         },
@@ -207,6 +242,8 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         type: 'button',
         class: 'note-more__item',
         onclick: async () => {
+          more.open = false;
+          await flushBeforeExport();
           await exportDocument(id, 'html');
           toast(t('exportDone'));
         },
@@ -217,10 +254,10 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         onclick: async () => {
           more.open = false;
           try {
-            const doc = await pickAndImportDocument({ parentId: id });
-            if (!doc) return;
+            const imported = await pickAndImportDocument({ parentId: id });
+            if (!imported) return;
             toast(t('importDone'));
-            navigate(`/doc/${doc.id}`);
+            navigate(`/doc/${imported.id}`);
           } catch {
             toast(t('importFailed'), { kind: 'error' });
           }
@@ -230,7 +267,9 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         type: 'button',
         class: 'note-more__item',
         onclick: async () => {
+          more.open = false;
           try {
+            await flushBeforeExport();
             const shared = await shareDocument(id);
             if (!shared) toast(t('exportDone'));
           } catch (e) {
@@ -242,21 +281,29 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         type: 'button',
         class: 'note-more__item note-more__item--danger',
         onclick: async () => {
+          more.open = false;
           const ok = await confirmDialog({
             title: t('confirmDeleteTitle'),
             body: t('confirmDeleteBody'),
             confirmLabel: t('delete'),
             danger: true,
           });
-          if (!ok) return;
+          if (!ok || !alive) return;
+          deleted = true;
+          saveSoon.cancel();
           await deleteDocument(id);
           navigate('/documents', { replace: true });
         },
       }, t('delete'))));
 
-  const conflictBanner = isConflictTitle(doc.title)
-    ? h('div', { class: 'conflict-banner', title: t('conflictNotice') }, t('conflictBadge'))
-    : null;
+  const onOutsideMorePointer = (e) => {
+    if (more.open && !more.contains(e.target)) more.open = false;
+  };
+  const onMoreEsc = (e) => {
+    if (e.key === 'Escape' && more.open) more.open = false;
+  };
+  document.addEventListener('pointerdown', onOutsideMorePointer, true);
+  window.addEventListener('keydown', onMoreEsc);
 
   let parentLink = null;
   if (doc.parent_id) {
@@ -271,7 +318,9 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
   }
 
   async function refreshChildren() {
-    cachedKids = await listChildDocuments(id);
+    const kids = await listChildDocuments(id);
+    if (!alive) return;
+    cachedKids = kids;
     if (!cachedKids.length) {
       childrenEl.hidden = true;
       childrenEl.replaceChildren();
@@ -303,6 +352,15 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         h('h2', { class: 'note-subdoc-index__title' }, `${t('childDocuments')} (${cachedKids.length})`),
         h('button', {
           type: 'button',
+          class: 'btn btn--primary',
+          onclick: () => {
+            dismissSubdocIndex = true;
+            subdocIndexEl.hidden = true;
+            view?.session?.focus?.();
+          },
+        }, t('exitReading')),
+        h('button', {
+          type: 'button',
           class: 'btn btn--ghost',
           onclick: async () => {
             const child = await createDocument({ title: '', type: 'normal', parentId: id });
@@ -330,50 +388,75 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     h('div', { class: 'note-view__actions' }, readBtn, more),
   ].filter(Boolean);
 
-  view = mountNoteView(container, { head, documentId: id, focusBlockId: query.block || null });
+  view = mountNoteView(container, {
+    head,
+    documentId: id,
+    focusBlockId: query.block || null,
+    onReadingChange: syncReadButton,
+  });
   const editorHost = container.querySelector('.note-view__editor');
   editorHost?.append(subdocIndexEl);
   container.querySelector('.note-view')?.append(backlinks.root);
   const onEditorInput = () => syncSubdocIndexVisibility();
   editorHost?.addEventListener('input', onEditorInput);
+
+  titleIme = attachFieldIme(input, { keepSelector: '.note-view__head' });
+  const titleImeBusy = () => {
+    const s = titleIme?.ime?.getState?.();
+    return Boolean(s && (s.composition || (s.candidates?.length ?? 0) > 0));
+  };
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing) {
+    if (e.key === 'Enter' && !e.isComposing && !titleImeBusy()) {
       e.preventDefault();
+      dismissSubdocIndex = true;
+      subdocIndexEl.hidden = true;
       view.session.focus();
     }
   });
-  const titleIme = attachFieldIme(input);
 
   const off = on('documents-changed', async () => {
+    if (!alive || deleted) return;
     const latest = await getDocument(id);
+    if (!alive || deleted) return;
     if (!latest || latest.deleted_at) {
+      deleted = true;
       navigate('/documents', { replace: true });
       return;
     }
     if (document.activeElement !== input && latest.title !== input.value) {
       input.value = latest.title || '';
+      conflictBanner.hidden = !isConflictTitle(latest.title);
       backlinks.setTitle(latest.title || '');
     }
     void refreshChildren();
   });
-  const offLinks = on('blocks-changed', () => { void backlinks.refresh(); });
+  const offLinks = on('blocks-changed', () => {
+    if (alive) void backlinks.refresh();
+  });
 
   view.session.ready.then(async () => {
+    if (!alive) return;
     await refreshChildren();
-    if (!doc.title && !cachedKids.length) input.focus();
+    if (alive && !doc.title && !cachedKids.length) input.focus();
   });
 
   return {
     async destroy() {
+      alive = false;
+      closeActiveModal?.();
+      document.removeEventListener('pointerdown', onOutsideMorePointer, true);
+      window.removeEventListener('keydown', onMoreEsc);
       editorHost?.removeEventListener('input', onEditorInput);
       off();
       offLinks();
       backlinks.destroy?.();
-      await commitPending(titleIme.ime);
       saveSoon.cancel();
-      await saveTitle();
+      if (!deleted) {
+        await commitPending(titleIme.ime);
+        await saveTitle();
+      }
       titleIme.destroy();
-      await view.destroy();
+      await view.destroy({ flush: !deleted });
     },
   };
 }

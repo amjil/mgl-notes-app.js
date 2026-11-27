@@ -22,6 +22,8 @@ export function mountTrash(container) {
   const selected = new Set();
   let selecting = false;
   let docsCache = [];
+  let alive = true;
+  let seq = 0;
 
   const selectBtn = h('button', {
     type: 'button',
@@ -31,7 +33,7 @@ export function mountTrash(container) {
       if (!selecting) selected.clear();
       selectBtn.classList.toggle('is-active', selecting);
       selectBtn.textContent = selecting ? t('clearSelection') : t('select');
-      render();
+      renderList();
     },
   }, t('select'));
 
@@ -57,13 +59,21 @@ export function mountTrash(container) {
       h('button', {
         type: 'button',
         class: 'btn btn--ghost batch-bar__btn',
+        onclick: () => {
+          docsCache.forEach((d) => selected.add(d.id));
+          renderList();
+        },
+      }, t('selectAll')),
+      h('button', {
+        type: 'button',
+        class: 'btn btn--ghost batch-bar__btn',
         onclick: async () => {
           await restoreDocuments([...selected]);
           selected.clear();
           selecting = false;
           selectBtn.classList.remove('is-active');
           selectBtn.textContent = t('select');
-          render();
+          void loadAndRender();
         },
       }, t('batchRestore')),
       h('button', {
@@ -82,7 +92,7 @@ export function mountTrash(container) {
           selecting = false;
           selectBtn.classList.remove('is-active');
           selectBtn.textContent = t('select');
-          render();
+          void loadAndRender();
         },
       }, t('batchDestroy')),
     );
@@ -102,8 +112,13 @@ export function mountTrash(container) {
     if (ok) await destroyDocuments([id]);
   }
 
-  async function render() {
-    docsCache = await listDeletedDocuments();
+  function renderList() {
+    if (!alive) return;
+    // Prune stale ids removed locally or via remote sync
+    const liveIds = new Set(docsCache.map((d) => d.id));
+    for (const id of [...selected]) {
+      if (!liveIds.has(id)) selected.delete(id);
+    }
     syncBatchBar();
     if (!docsCache.length) {
       list.replaceChildren(h('p', { class: 'doc-list__empty' }, t('trashEmpty')));
@@ -112,14 +127,14 @@ export function mountTrash(container) {
     list.replaceChildren(...docsCache.map((doc) => {
       const title = doc.title || t('untitled');
       const isSelected = selected.has(doc.id);
-      const body = selecting
+      const cardBody = selecting
         ? h('button', {
           type: 'button',
           class: 'doc-card__open',
           onclick: () => {
             if (selected.has(doc.id)) selected.delete(doc.id);
             else selected.add(doc.id);
-            render();
+            renderList();
           },
         },
           h('span', { class: `doc-card__check${isSelected ? ' is-on' : ''}`, 'aria-hidden': 'true' }, isSelected ? '✓' : ''),
@@ -132,7 +147,7 @@ export function mountTrash(container) {
       return h('article', {
         class: `doc-card doc-card--trash${isSelected ? ' is-selected' : ''}`,
       },
-        body,
+        cardBody,
         selecting ? null : h('div', { class: 'doc-card__actions' },
           h('button', {
             type: 'button',
@@ -151,11 +166,20 @@ export function mountTrash(container) {
     }));
   }
 
-  const off = on('documents-changed', render);
-  render();
+  async function loadAndRender() {
+    const token = ++seq;
+    const rows = await listDeletedDocuments();
+    if (!alive || token !== seq) return;
+    docsCache = rows;
+    renderList();
+  }
+
+  const off = on('documents-changed', () => { void loadAndRender(); });
+  void loadAndRender();
 
   return {
     destroy() {
+      alive = false;
       off();
     },
   };
