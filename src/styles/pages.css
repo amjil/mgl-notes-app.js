@@ -1781,6 +1781,16 @@ mark.search-mark {
 .review-stat--new .review-stat__num { color: var(--app-daily-color); }
 .review-stat--done .review-stat__num { color: var(--app-accent); }
 
+/* Undo button in the note-view head: same chip look as the stats above it */
+.note-view__head .review-undo {
+  padding: 0.4rem 0.32rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--app-line);
+  background: color-mix(in srgb, var(--app-bg-2) 88%, transparent);
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
 /* Expand across the full page-inner width and center the card safely */
 .review-stage {
   flex: 1 0 auto;

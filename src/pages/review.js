@@ -59,7 +59,7 @@ export function mountReview(container) {
 
   const undoBtn = h('button', {
     type: 'button',
-    class: 'btn btn--ghost',
+    class: 'btn review-undo',
     title: `${t('undo')} (Z)`,
     disabled: true,
     onclick: () => void handleUndo(),
