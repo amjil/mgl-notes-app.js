@@ -1,6 +1,6 @@
 /**
  * Hash router.
- *   #/login  #/register
+ *   #/login  (Mgl ID; also the OIDC return target: #/login?state=…&status=…&result=…)
  *   #/today  #/today/YYYY-MM-DD
  *   #/documents  (default type=normal)  #/documents?type=all|daily|normal
  *   #/tasks

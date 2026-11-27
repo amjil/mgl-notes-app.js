@@ -153,7 +153,11 @@ async function render(route) {
   await unmountCurrent();
   if (token !== routeToken) return;
 
-  const authRoute = route.name === 'login' || route.name === 'register';
+  if (route.name === 'register') {
+    navigate('/login', { replace: true });
+    return;
+  }
+  const authRoute = route.name === 'login';
   if (!loggedIn()) {
     if (shell) leaveApp();
     if (!authRoute) {
@@ -163,7 +167,7 @@ async function render(route) {
     const host = document.createElement('div');
     host.className = 'auth-host';
     app.replaceChildren(host);
-    current = mountLogin(host, { mode: route.name });
+    current = mountLogin(host, { query: route.query });
     return;
   }
 

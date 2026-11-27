@@ -1645,13 +1645,13 @@ mark.search-mark {
   cursor: progress;
 }
 
-.auth__swap {
-  writing-mode: vertical-lr;
-  -webkit-writing-mode: vertical-lr;
-  text-orientation: mixed;
-  font: 13px/1.3 var(--app-font-ui);
-  color: var(--app-accent);
-  letter-spacing: 0.04em;
+.auth__hint {
+  margin: 0;
+  writing-mode: horizontal-tb;
+  -webkit-writing-mode: horizontal-tb;
+  color: var(--app-muted);
+  font: 13px/1.4 var(--app-font-ui);
+  max-inline-size: 12rem;
 }
 
 @media (max-width: 720px) {
