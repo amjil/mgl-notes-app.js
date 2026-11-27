@@ -1,8 +1,7 @@
 /**
- * App frame after xamt's layout: a horizontal shell with a narrow rail
- * (vertical labels) and a main area. On mobile chrome the rail becomes a
- * drawer (hidden until the menu button or an edge swipe). Mobile chrome
- * matches IME detection: phone UA, or touch + ≤960px — not width alone.
+ * App frame after Nomio / xamt layout: a slim horizontal shell with a quiet
+ * typography-first vertical rail and a main area. On mobile chrome the rail
+ * becomes a drawer (hidden until the menu button or an edge swipe).
  */
 import { h } from '../util.js';
 import { t } from '../i18n.js';
@@ -17,24 +16,51 @@ const SWIPE_DISTANCE = 60;
 const SWIPE_DRIFT = 50;
 
 const NAV = [
-  { id: 'today', href: '#/today', label: () => t('today'), icon: '☀' },
-  { id: 'documents', href: '#/documents', label: () => t('documents'), icon: '▤' },
-  { id: 'tasks', href: '#/tasks', label: () => t('tasks'), icon: '☑' },
-  { id: 'review', href: '#/review', label: () => t('review'), icon: '🗂' },
-  { id: 'tags', href: '#/tags', label: () => t('tags'), icon: '#' },
-  { id: 'graph', href: '#/graph', label: () => t('graph'), icon: '◎' },
-  { id: 'trash', href: '#/trash', label: () => t('trash'), icon: '⌫' },
-  { id: 'settings', href: '#/settings', label: () => t('settings'), icon: '⚙' },
+  { id: 'today', href: '#/today', label: () => t('today') },
+  { id: 'documents', href: '#/documents', label: () => t('documents') },
+  { id: 'tasks', href: '#/tasks', label: () => t('tasks') },
+  { id: 'review', href: '#/review', label: () => t('review') },
+  { id: 'tags', href: '#/tags', label: () => t('tags') },
+  { id: 'graph', href: '#/graph', label: () => t('graph') },
+  { id: 'trash', href: '#/trash', label: () => t('trash') },
+  { id: 'settings', href: '#/settings', label: () => t('settings') },
 ];
 
+function createLogoutIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '15');
+  svg.setAttribute('height', '15');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const path1 = document.createElementNS(ns, 'path');
+  path1.setAttribute('d', 'M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6');
+  const path2 = document.createElementNS(ns, 'path');
+  path2.setAttribute('d', 'M10.5 11.2 13.5 8l-3-3.2M13.2 8H6');
+  svg.append(path1, path2);
+  return svg;
+}
+
 export function createShell({ onLogout }) {
-  const offs = []; // collect unsubscribe / removeListener fns
+  const offs = [];
+
+  const brand = h('a', {
+    class: 'app-rail__brand',
+    href: '#/today',
+    title: t('appName'),
+  }, t('appName'));
 
   const links = NAV.map((item) => h('a', {
     class: 'app-rail__link',
     href: item.href,
     dataset: { nav: item.id },
-  }, h('span', { class: 'app-rail__icon', 'aria-hidden': 'true' }, item.icon), h('span', { class: 'app-rail__label' }, item.label())));
+  }, h('span', { class: 'app-rail__label' }, item.label())));
 
   const imeBtn = h('button', {
     type: 'button',
@@ -55,6 +81,7 @@ export function createShell({ onLogout }) {
     type: 'button',
     class: 'app-rail__btn app-sync',
     title: t('sync'),
+    'aria-label': t('sync'),
     dataset: { status: 'idle' },
     onclick: () => syncNow(),
   }, h('span', { class: 'app-sync__dot' }));
@@ -71,6 +98,7 @@ export function createShell({ onLogout }) {
     type: 'button',
     class: 'app-rail__btn',
     title: t('commands'),
+    'aria-label': t('commands'),
     onclick: () => openCommandPalette(),
   }, '⌘');
 
@@ -78,6 +106,7 @@ export function createShell({ onLogout }) {
     type: 'button',
     class: 'app-rail__btn app-rail__install',
     title: t('installApp'),
+    'aria-label': t('installApp'),
     hidden: !canInstall(),
     onclick: () => { void promptInstall(); },
   }, '↓');
@@ -89,14 +118,15 @@ export function createShell({ onLogout }) {
     type: 'button',
     class: 'app-rail__btn app-rail__logout',
     title: t('logout'),
+    'aria-label': t('logout'),
     onclick: () => onLogout(),
-  }, h('span', { class: 'app-rail__label' }, t('logout')));
+  }, createLogoutIcon());
 
   const rail = h('aside', { class: 'app-rail mn-rail' },
-    h('div', { class: 'app-rail__brand', 'aria-hidden': 'true' }, 'ᠲ'),
+    brand,
     h('div', { class: 'app-rail__rule' }),
     h('nav', { class: 'app-rail__links' }, links),
-    h('div', { class: 'app-rail__foot' }, cmdBtn, imeBtn, syncBtn, installBtn, logoutBtn),
+    h('div', { class: 'app-rail__foot' }, imeBtn, cmdBtn, syncBtn, installBtn, logoutBtn),
   );
 
   const backdrop = h('div', { class: 'app-drawer-backdrop', onclick: () => setDrawer(false) });

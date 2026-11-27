@@ -39,7 +39,7 @@
   /* Effects & Layout */
   --app-shadow: 0 16px 40px -6px rgba(45, 36, 20, 0.12), 0 4px 12px -2px rgba(45, 36, 20, 0.06);
   --app-radius: 0.95rem;
-  --app-rail-w: 4.75rem;
+  --app-rail-w: 3.5rem;
   --app-ime-kb: 0px;
   --app-ime-cand: 0px;
   --app-vh: var(--mn-vh);

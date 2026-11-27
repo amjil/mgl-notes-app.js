@@ -20,69 +20,81 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   width: var(--app-rail-w);
   align-self: stretch;
   min-height: 0;
-  padding: 0.95rem 0 1rem;
-  gap: 0.75rem;
+  padding: 0.9rem 0 0.75rem;
+  gap: 0.65rem;
   border-right: 1px solid var(--app-line);
-  background: color-mix(in srgb, var(--app-bg-2) 86%, transparent);
+  background: color-mix(in srgb, var(--app-bg-2) 82%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   z-index: var(--z-drawer);
-  /* Keep .mn-rail's vertical scroll — do not clip with overflow:hidden. */
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  overflow: hidden;
   transition: transform 0.28s var(--app-ease);
 }
 
+/* Quiet typographic vertical brand mark (Nomio style) */
 .app-rail__brand {
-  width: 2.45rem;
-  height: 2.45rem;
-  display: grid;
-  place-items: center;
-  border-radius: 0.7rem;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--app-accent) 82%, #fff), var(--app-accent));
-  color: #fff;
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: mixed;
+  flex: 0 0 auto;
+  padding: 0.2rem 0.25rem;
+  color: var(--app-accent);
   font-family: var(--app-font-mongol);
-  font-size: 20px;
-  letter-spacing: 0.04em;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--app-accent) 30%, transparent);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0.92;
+  transition: opacity 150ms ease;
+}
+
+.app-rail__brand:hover {
+  opacity: 1;
 }
 
 .app-rail__rule {
-  width: 1.6rem;
+  width: 1.4rem;
   height: 1px;
   flex: 0 0 auto;
-  background: linear-gradient(90deg, transparent, var(--app-line-strong), transparent);
+  background: var(--app-line);
 }
 
 .app-rail__links {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.25rem;
   flex: 1 1 auto;
   align-self: stretch;
   min-height: 0;
   min-width: 0;
+  padding: 0.1rem 0 1rem;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  /* Soft fade at bottom so overflowing vertical items never look harshly chopped */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 16px), transparent 100%);
+}
+
+.app-rail__links::-webkit-scrollbar {
+  display: none;
 }
 
 .app-rail__link {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.7rem 0.4rem;
-  border-radius: 0.55rem;
+  justify-content: center;
+  padding: 0.58rem 0.42rem;
+  border-radius: 0.45rem;
   color: var(--app-muted);
   text-decoration: none;
+  flex: 0 0 auto;
   transition: color 150ms ease, background-color 150ms ease;
 }
 
@@ -91,37 +103,11 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   background: color-mix(in srgb, var(--app-bg-3) 55%, transparent);
 }
 
+/* Subtle pill highlight matching Nomio's active nav item */
 .app-rail__link.is-active {
-  color: var(--app-accent);
-  background: var(--app-accent-soft);
+  color: var(--app-text);
+  background: color-mix(in srgb, var(--app-bg-3) 90%, var(--app-accent-soft));
   font-weight: 600;
-}
-
-/* Jade pill on the left edge. Kept INSIDE the link box: .app-rail__links
-   clips overflow (x hidden), so a negative offset would be invisible. */
-.app-rail__link.is-active::before {
-  content: "";
-  position: absolute;
-  left: 0.12rem;
-  top: 24%;
-  bottom: 24%;
-  width: 3px;
-  border-radius: 999px;
-  background: var(--app-accent);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--app-accent) 45%, transparent);
-}
-
-button.app-rail__link {
-  border: none;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-  width: 100%;
-}
-
-.app-rail__icon {
-  font-size: 18px;
-  line-height: 1;
 }
 
 .app-rail__label {
@@ -130,6 +116,8 @@ button.app-rail__link {
   text-orientation: mixed;
   font-family: var(--app-font-mongol);
   font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
@@ -137,43 +125,55 @@ button.app-rail__link {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.35rem;
   flex: 0 0 auto;
 }
 
 .app-rail__btn {
-  min-width: 2.3rem;
-  min-height: 2.3rem;
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
+  min-height: 2rem;
   display: grid;
   place-items: center;
-  padding: 0.4rem;
+  padding: 0;
   border: 1px solid transparent;
-  border-radius: 0.7rem;
+  border-radius: 0.48rem;
   background: transparent;
   color: var(--app-muted);
+  font-size: 14px;
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
 .app-rail__btn:hover {
-  background: var(--app-gold-soft);
+  background: color-mix(in srgb, var(--app-bg-3) 65%, transparent);
   color: var(--app-text);
 }
 
+/* Nomio-style bordered IME toggle box */
 .app-rail__ime {
   font-family: var(--app-font-mongol);
-  font-size: 18px;
-  border-color: var(--app-line);
+  font-size: 15px;
+  border-color: var(--app-line-strong);
+  background: color-mix(in srgb, var(--app-bg-2) 70%, transparent);
+  color: var(--app-text);
 }
 
 .app-rail__ime.is-latin {
   font-family: var(--app-font-ui);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
 }
 
+.app-rail__logout:hover {
+  color: var(--app-danger);
+  background: var(--app-danger-soft);
+}
+
 .app-sync__dot {
-  width: 0.6rem;
-  height: 0.6rem;
+  width: 0.5rem;
+  height: 0.5rem;
   border-radius: 50%;
   background: var(--app-line-strong);
   transition: background-color 200ms ease;
