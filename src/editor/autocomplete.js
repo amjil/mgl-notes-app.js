@@ -11,7 +11,10 @@ export function attachAutocomplete(host) {
   let active = 0;
   let ctx = null; // { el, start, end, kind }
 
+  let seq = 0;
+
   function hide() {
+    seq += 1;
     if (menu) {
       menu.remove();
       menu = null;
@@ -57,6 +60,11 @@ export function attachAutocomplete(host) {
     if (!sel || !sel.rangeCount) return;
     const rect = sel.getRangeAt(0).getBoundingClientRect();
     const pad = 8;
+    const rootStyle = getComputedStyle(document.documentElement);
+    const kbH = parseFloat(rootStyle.getPropertyValue('--app-ime-kb')) || 0;
+    const candH = parseFloat(rootStyle.getPropertyValue('--app-ime-cand')) || 0;
+    const visibleHeight = Math.max(120, window.innerHeight - kbH - candH);
+
     // Vertical-lr editor: open to the next column (right of caret), align top.
     let left = rect.right + 6;
     let top = rect.top;
@@ -65,7 +73,7 @@ export function attachAutocomplete(host) {
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     if (left + w > window.innerWidth - pad) left = Math.max(pad, rect.left - w - 6);
-    if (top + h > window.innerHeight - pad) top = Math.max(pad, window.innerHeight - h - pad);
+    if (top + h > visibleHeight - pad) top = Math.max(pad, visibleHeight - h - pad);
     if (top < pad) top = pad;
     el.style.top = `${Math.round(top)}px`;
     el.style.left = `${Math.round(left)}px`;
@@ -110,6 +118,7 @@ export function attachAutocomplete(host) {
   }
 
   async function refresh() {
+    const token = ++seq;
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount) {
       hide();
@@ -133,22 +142,28 @@ export function attachAutocomplete(host) {
       hide();
       return;
     }
-    ctx = { el: part, start: q.start, end: q.end, kind: q.kind };
+
+    let nextItems = [];
     if (q.kind === 'block') {
-      items = await blockSuggestions(q.query);
+      nextItems = await blockSuggestions(q.query);
     } else if (q.kind === 'wiki') {
-      items = await linkSuggestions(q.query);
+      nextItems = await linkSuggestions(q.query);
       if (q.query.trim()) {
-        const t = q.query.trim();
-        if (!items.includes(t)) items = [t, ...items].slice(0, 20);
+        const trimmed = q.query.trim();
+        if (!nextItems.includes(trimmed)) nextItems = [trimmed, ...nextItems].slice(0, 20);
       }
     } else {
-      items = await tagSuggestions(q.query);
+      nextItems = await tagSuggestions(q.query);
       if (q.query.trim()) {
-        const t = q.query.trim();
-        if (!items.includes(t)) items = [t, ...items].slice(0, 20);
+        const trimmed = q.query.trim();
+        if (!nextItems.includes(trimmed)) nextItems = [trimmed, ...nextItems].slice(0, 20);
       }
     }
+    // Drop stale async responses if the caret moved or menu was closed in the meantime.
+    if (token !== seq) return;
+
+    ctx = { el: part, start: q.start, end: q.end, kind: q.kind };
+    items = nextItems;
     active = 0;
     render();
   }

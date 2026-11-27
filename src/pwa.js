@@ -1,10 +1,13 @@
 /**
  * Register the service worker (production) and surface install / update UX.
+ * Waiting workers never force-reload active editing sessions automatically.
  */
 import { t } from './i18n.js';
 import { toast } from './ui/toast.js';
 
 let deferredPrompt = null;
+let waitingWorker = null;
+let reloadOnControllerChange = false;
 const installListeners = new Set();
 
 export function onInstallAvailable(fn) {
@@ -27,6 +30,14 @@ export async function promptInstall() {
   return outcome === 'accepted';
 }
 
+/** Explicitly activate a waiting service worker and reload when safe. */
+export function applyUpdate() {
+  if (!waitingWorker) return false;
+  reloadOnControllerChange = true;
+  waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+  return true;
+}
+
 function setPrompt(e) {
   e.preventDefault();
   deferredPrompt = e;
@@ -45,23 +56,25 @@ export function initPwa() {
 
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return;
+    if (!reloadOnControllerChange || refreshing) return;
     refreshing = true;
     window.location.reload();
   });
 
-  const activateWaiting = (worker) => {
+  const notifyWaiting = (worker) => {
     if (!worker || worker.state !== 'installed' || !navigator.serviceWorker.controller) return;
-    toast(t('updateReady'));
-    worker.postMessage({ type: 'SKIP_WAITING' });
+    if (waitingWorker === worker) return;
+    waitingWorker = worker;
+    // Wait until the user reopens the app (or explicitly calls applyUpdate) so edits are never lost.
+    toast(t('updateReady'), { ms: 6000 });
   };
 
   navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).then((reg) => {
-    activateWaiting(reg.waiting);
+    notifyWaiting(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const worker = reg.installing;
       if (!worker) return;
-      worker.addEventListener('statechange', () => activateWaiting(worker));
+      worker.addEventListener('statechange', () => notifyWaiting(worker));
     });
   }).catch((e) => {
     console.warn('[pwa] sw register failed', e);

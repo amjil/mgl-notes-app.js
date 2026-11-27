@@ -88,6 +88,7 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       markDirty();
       scheduleDecorate();
       imeHandle.refresh();
+      history.recordNow();
     },
   });
   let pointerDown = false;
@@ -246,7 +247,7 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     e.preventDefault();
     e.stopPropagation();
     if (wiki.classList.contains('wiki-link')) void handleLinkTap(wiki.dataset.wiki);
-    else if (wiki.classList.contains('wiki-tag')) void handleLinkTap(wiki.dataset.tag);
+    else if (wiki.classList.contains('wiki-tag')) void handleLinkTap({ type: 'tag', tag: wiki.dataset.tag });
     else if (wiki.classList.contains('wiki-block-ref')) void handleLinkTap({ type: 'block', id: wiki.dataset.block });
   };
   host.addEventListener('click', onClick);
@@ -344,6 +345,7 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     decorateHost(host);
     imeHandle.refresh();
     markDirty();
+    history.recordNow();
   };
 
   const onDragOver = (e) => {
@@ -365,32 +367,6 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
   host.addEventListener('paste', onPasteCapture, true);
   host.addEventListener('dragover', onDragOver);
   host.addEventListener('drop', onDrop);
-
-  const onTableKeyDown = (e) => {
-    if (e.key !== 'Tab' || e.defaultPrevented) return;
-    const cell = e.target.closest?.('.mgl-cell');
-    if (!cell || !host.contains(cell)) return;
-    const tableWrapper = cell.closest('.block-wrapper[data-block-type="table"]');
-    if (!tableWrapper) return;
-
-    const cells = Array.from(tableWrapper.querySelectorAll('.mgl-cell'));
-    const idx = cells.indexOf(cell);
-    if (idx === -1) return;
-
-    const nextIdx = e.shiftKey ? idx - 1 : idx + 1;
-    if (nextIdx >= 0 && nextIdx < cells.length) {
-      e.preventDefault();
-      const target = cells[nextIdx];
-      target.focus();
-      const range = document.createRange();
-      range.selectNodeContents(target);
-      range.collapse(false);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-    }
-  };
-  host.addEventListener('keydown', onTableKeyDown);
 
   const onBlockMoveKey = (e) => {
     if (readOnly || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -422,6 +398,7 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     const editable = wrapper.querySelector('.block-content[contenteditable="true"], .toggle-title');
     editable?.focus({ preventScroll: true });
     markDirty();
+    history.recordNow();
   };
   host.addEventListener('keydown', onBlockMoveKey);
 
@@ -504,7 +481,6 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       host.removeEventListener('paste', onPasteCapture, true);
       host.removeEventListener('dragover', onDragOver);
       host.removeEventListener('drop', onDrop);
-      host.removeEventListener('keydown', onTableKeyDown);
       host.removeEventListener('keydown', onBlockMoveKey);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('pointerup', onPointerUp, true);

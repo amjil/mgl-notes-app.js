@@ -11,6 +11,7 @@ export const EDITABLE_TYPES = new Set([
   'paragraph', 'heading-1', 'heading-2', 'heading-3',
   'list-item', 'ordered-list-item', 'task', 'blockquote',
   'callout', 'toggle', 'divider', 'table', 'image', 'bookmark',
+  'flashcard', 'code',
 ]);
 
 // 仅 divider 与 image 完全无检索文本；table 与 bookmark 会将文本汇总写入 row.text 供全文搜索与双链索引使用
@@ -126,6 +127,14 @@ function rowToNode(row) {
     node.data = { ...(extra.data || {}) };
     node.html = '';
     node.text = row.text || node.data.title || '';
+  } else if (type === 'flashcard') {
+    node.data = { ...(extra.data || {}) };
+    node.html = '';
+    node.text = row.text || node.data.front || '';
+  } else if (type === 'code') {
+    node.data = { ...(extra.data || {}) };
+    node.html = '';
+    node.text = row.text || node.data.code || '';
   } else if (type === 'divider') {
     node.html = '';
   } else {
@@ -253,6 +262,10 @@ function nodeToRow(node, parentId, orderIndex, prev, doc = globalThis.document) 
   } else if (type === 'bookmark') {
     const d = node.data || {};
     text = [d.title, d.desc, d.url].filter(Boolean).join(' ') || node.text || '';
+  } else if (type === 'flashcard') {
+    text = String(node.data?.front ?? node.text ?? '');
+  } else if (type === 'code') {
+    text = String(node.text ?? node.data?.code ?? '');
   } else {
     const rich = htmlToRich(node.html || '', doc);
     text = rich.text;
@@ -266,9 +279,14 @@ function nodeToRow(node, parentId, orderIndex, prev, doc = globalThis.document) 
     delete rest.checked;
     data = rest;
     alwaysData = true;
-  } else if (type === 'table' || type === 'image' || type === 'bookmark') {
+  } else if (type === 'table' || type === 'image' || type === 'bookmark' || type === 'flashcard') {
     data = { ...(prevData || {}), ...(node.data || {}) };
-    alwaysData = type === 'image' || type === 'bookmark';
+    alwaysData = type === 'image' || type === 'bookmark' || type === 'flashcard';
+  } else if (type === 'code') {
+    const rest = { ...(prevData || {}), ...(node.data || {}) };
+    if (!node.data?.lang) delete rest.lang;
+    delete rest.code;
+    data = Object.keys(rest).length ? rest : null;
   }
 
   // 持久化块折叠状态 (toggle 块或大纲折叠)

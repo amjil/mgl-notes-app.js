@@ -28,7 +28,13 @@ class GatedRemoteProvider extends CandidateProvider {
     this.remote = new RemoteCandidateProvider({ baseUrl, timeoutMs: REMOTE_TIMEOUT_MS });
     this.failures = 0;
     this.open = false;
-    window.addEventListener('online', () => { this.open = false; this.failures = 0; });
+    // Keep listener reference so resetImeProvider() can detach it cleanly
+    this.onOnline = () => { this.open = false; this.failures = 0; };
+    window.addEventListener('online', this.onOnline);
+  }
+
+  destroy() {
+    window.removeEventListener('online', this.onOnline);
   }
 
   async getCandidates(input, context = {}) {
@@ -60,6 +66,19 @@ export function imeProvider() {
     sharedProvider = base ? new GatedRemoteProvider(base) : new LocalCandidateProvider();
   }
   return sharedProvider;
+}
+
+/** Rebuild the shared candidate provider after changing IME server URL in Settings. */
+export function resetImeProvider() {
+  sharedProvider?.destroy?.();
+  sharedProvider = null;
+  const next = imeProvider();
+  instances.forEach((ime) => {
+    if (typeof ime.setProvider === 'function') ime.setProvider(next);
+    else if (typeof ime.core?.setProvider === 'function') ime.core.setProvider(next);
+    else if (ime.core) ime.core.provider = next;
+  });
+  return next;
 }
 
 export function preferVirtualIme() {

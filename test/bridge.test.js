@@ -173,3 +173,36 @@ test('treeToRows interpolates order_index without shifting unchanged following s
   // 'b' was not modified or moved!
   assert.equal(diff.updated.length, 0);
 });
+
+test('flashcard and code blocks round-trip without losing content or metadata', () => {
+  const rows = [
+    row({
+      id: 'fc1',
+      type: 'flashcard',
+      text: 'Front Q',
+      data_json: '{"data":{"front":"Front Q","back":"Back A","reps":2,"interval":4,"ease":2.5,"due":"2026-11-30"}}',
+    }),
+    row({
+      id: 'cd1',
+      order_index: 2000,
+      type: 'code',
+      text: 'const x = 1 < 2;',
+      data_json: '{"data":{"lang":"js"}}',
+    }),
+  ];
+  const { tree, snapshot } = rowsToTree(rows);
+  assert.equal(tree[0].type, 'flashcard');
+  assert.equal(tree[0].data.back, 'Back A');
+  assert.equal(tree[1].type, 'code');
+  assert.equal(tree[1].text, 'const x = 1 < 2;');
+
+  const unchangedDiff = diffRows(treeToRows(tree, snapshot), snapshot);
+  assert.deepEqual(unchangedDiff, { created: [], updated: [], deleted: [] });
+
+  tree[0].data.back = 'Updated A';
+  tree[1].data.lang = '';
+  const editedDiff = diffRows(treeToRows(tree, snapshot), snapshot);
+  assert.equal(editedDiff.updated.length, 2);
+  const cdRow = editedDiff.updated.find((u) => u.row.id === 'cd1').row;
+  assert.equal(cdRow.data_json, null);
+});

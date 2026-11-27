@@ -1,5 +1,7 @@
 import { enhanceSelect } from 'mgl-common-ui';
-import { apiBase, setApiBase } from '../config.js';
+import { apiBase, imeBaseUrl, setApiBase, setImeBaseUrl } from '../config.js';
+import { estimateStorageUsage, getAllByIndex } from '../db/idb.js';
+import { on } from '../events.js';
 import { locale, setLocale, t } from '../i18n.js';
 import {
   dailyTemplate,
@@ -11,19 +13,41 @@ import {
   setTheme,
   theme,
 } from '../prefs.js';
-import { attachFieldIme } from '../ime/index.js';
+import { attachFieldIme, commitPending, dismissOwnedIme, resetImeProvider } from '../ime/index.js';
 import { canInstall, onInstallAvailable, promptInstall } from '../pwa.js';
 import { exportAllBackup, pickAndRestoreBackup } from '../services/export.js';
 import { toast } from '../ui/toast.js';
 import { h } from '../util.js';
 
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let v = bytes;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i += 1;
+  }
+  return `${v >= 10 || i === 0 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
+}
+
 export function mountSettings(container) {
   const selectApis = [];
+  let alive = true;
 
   const serverInput = h('input', {
     class: 'mn-input mn-input-latin settings__input',
     type: 'url',
     value: apiBase(),
+    spellcheck: 'false',
+    autocomplete: 'off',
+  });
+
+  const imeServerInput = h('input', {
+    class: 'mn-input mn-input-latin settings__input',
+    type: 'text',
+    value: imeBaseUrl() || 'off',
+    placeholder: 'http://… or off',
     spellcheck: 'false',
     autocomplete: 'off',
   });
@@ -56,6 +80,30 @@ export function mountSettings(container) {
     placeholder: t('dailyTemplateHint'),
   });
   templateInput.value = dailyTemplate();
+
+  const storageStatusEl = h('span', { class: 'settings__hint settings__hint--latin' }, '…');
+  const pendingStatusEl = h('span', { class: 'settings__hint settings__hint--latin' }, '…');
+
+  async function refreshDiagnostics() {
+    try {
+      const [stat, unsynced] = await Promise.all([
+        estimateStorageUsage(),
+        getAllByIndex('operations', 'synced', 0).catch(() => []),
+      ]);
+      if (!alive) return;
+      if (stat && stat.quota > 0) {
+        const pct = Math.min(100, Math.round(stat.ratio * 100));
+        storageStatusEl.textContent = `${formatBytes(stat.usage)} / ${formatBytes(stat.quota)} (${pct}%)`;
+      } else {
+        storageStatusEl.textContent = '—';
+      }
+      pendingStatusEl.textContent = `${t('pendingSyncOps')}: ${unsynced.length}`;
+    } catch {
+      if (!alive) return;
+      storageStatusEl.textContent = '—';
+      pendingStatusEl.textContent = '—';
+    }
+  }
 
   const installBtn = h('button', {
     type: 'button',
@@ -93,18 +141,27 @@ export function mountSettings(container) {
     onclick: async () => {
       try {
         const res = await pickAndRestoreBackup();
-        if (res) toast(t('importDone'));
+        if (res) {
+          toast(t('importDone'));
+          void refreshDiagnostics();
+        }
       } catch {
         toast(t('importFailed'), { kind: 'error' });
       }
     },
   }, t('import'));
 
+  let templateIme = null;
+
   const saveBtn = h('button', {
     type: 'button',
     class: 'btn btn--primary',
-    onclick: () => {
+    onclick: async () => {
+      if (templateIme) await commitPending(templateIme.ime);
+      dismissOwnedIme();
       setApiBase(serverInput.value);
+      setImeBaseUrl(imeServerInput.value);
+      resetImeProvider();
       setFontScale(fontSelect.value);
       setImeDefault(imeSelect.value);
       setTheme(themeSelect.value);
@@ -128,17 +185,19 @@ export function mountSettings(container) {
       h('div', { class: 'settings' },
         row(t('language'), langSelect),
         row(t('server'), serverInput),
+        row(t('imeServer'), imeServerInput, t('imeServerHint')),
         row(t('fontSize'), fontSelect),
         row(t('imeDefault'), imeSelect),
         row(t('theme'), themeSelect),
         row(t('dailyTemplate'), templateInput, t('dailyTemplateHint')),
+        row(t('storageUsage'), h('div', { class: 'settings__control' }, storageStatusEl, pendingStatusEl), null, 'div'),
         row(t('installApp'), installBtn),
         row(`${t('exportText')} / ${t('import')}`, h('div', { class: 'page-head__group' }, backupBtn, restoreBackupBtn), null, 'div'),
         h('div', { class: 'settings__actions' }, saveBtn))));
 
   container.replaceChildren(h('div', { class: 'note-view' }, head, body));
   // Built-in Mongolian IME for the daily-note template (vertical <textarea>).
-  const templateIme = attachFieldIme(templateInput);
+  templateIme = attachFieldIme(templateInput, { keepSelector: '.settings__actions' });
   // enhanceSelect needs a parent node to wrap the native <select>.
   selectApis.push(
     enhanceSelect(fontSelect),
@@ -147,9 +206,16 @@ export function mountSettings(container) {
     enhanceSelect(themeSelect),
   );
 
+  const offSync = on('sync-status', () => { void refreshDiagnostics(); });
+  const offLocal = on('local-change', () => { void refreshDiagnostics(); });
+  void refreshDiagnostics();
+
   return {
     destroy() {
+      alive = false;
       offInstall();
+      offSync();
+      offLocal();
       templateIme.destroy();
       selectApis.forEach((api) => api.destroy?.());
     },

@@ -3,6 +3,7 @@
  * Small / compressed files keep a data: URL so ops sync can carry preview bytes;
  * full binary goes through /api/assets upload+download.
  */
+import { sha256 as sha256Bytes } from '../api/sha256.js';
 import { downloadAssetFile, uploadAssetFile } from '../api/assets.js';
 import { get, getAll, put, transaction, req } from '../db/idb.js';
 import { emit } from '../events.js';
@@ -70,10 +71,11 @@ function probeImageDimensions(url, maxSide = 260) {
 }
 
 async function sha256Hex(blob) {
-  if (!globalThis.crypto?.subtle) return '';
   const buf = await blob.arrayBuffer();
-  const hash = await crypto.subtle.digest('SHA-256', buf);
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const bytes = globalThis.crypto?.subtle
+    ? new Uint8Array(await crypto.subtle.digest('SHA-256', buf))
+    : sha256Bytes(new Uint8Array(buf));
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function emitAssetChange() {
@@ -290,7 +292,7 @@ async function downloadOne(row) {
   if (expectedSize > 0 && blob.size !== expectedSize) {
     throw new Error(`Asset download size mismatch (${row.id})`);
   }
-  if (row.sha256 && globalThis.crypto?.subtle) {
+  if (row.sha256) {
     const actual = await sha256Hex(blob);
     if (actual && actual !== row.sha256) {
       throw new Error(`Asset download integrity check failed (${row.id})`);

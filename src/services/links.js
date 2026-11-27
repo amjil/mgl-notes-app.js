@@ -60,24 +60,30 @@ export async function openBlockRef(blockId) {
 }
 
 export async function handleLinkTap(target) {
-  if (target && typeof target === 'object' && target.type === 'block' && target.id) {
-    return openBlockRef(target.id);
+  if (target && typeof target === 'object') {
+    if (target.type === 'block' && target.id) return openBlockRef(target.id);
+    if (target.type === 'tag' && target.tag) {
+      const clean = String(target.tag).trim().replace(/^#/, '');
+      if (!clean) return null;
+      navigate(`/tags/${encodeURIComponent(clean)}`);
+      return clean;
+    }
   }
   if (typeof target === 'string') return openOrCreateByTitle(target);
   return null;
 }
 
 function rankMatch(items, query, key = (x) => x) {
-  const q = String(query || '').trim().toLowerCase();
+  const q = fold(String(query || '').trim());
   const list = items || [];
   if (!q) return list.slice(0, 20);
   const scored = [];
   list.forEach((item) => {
-    const low = String(key(item)).toLowerCase();
+    const folded = fold(String(key(item)));
     let score = 0;
-    if (low === q) score = 1;
-    else if (low.startsWith(q)) score = 2;
-    else if (low.includes(q)) score = 3;
+    if (folded === q) score = 1;
+    else if (folded.startsWith(q)) score = 2;
+    else if (folded.includes(q)) score = 3;
     if (score) scored.push({ item, score });
   });
   return scored.sort((a, b) => a.score - b.score || key(a.item).localeCompare(key(b.item)))
@@ -177,20 +183,21 @@ export async function tagSuggestions(query) {
 /** Non-empty blocks for `((` autocomplete — returns [{ id, label }]. */
 export async function blockSuggestions(query) {
   const blocks = await getAll('blocks');
-  const q = String(query || '').trim().toLowerCase();
+  const rawQ = String(query || '').trim().toLowerCase();
+  const foldedQ = fold(rawQ);
   const candidates = blocks
     .filter((b) => !b.deleted_at && b.text && b.text.trim().length > 0)
     .map((b) => ({
       id: b.id,
       label: b.text.replace(/\s+/g, ' ').trim().slice(0, 32),
-      full: b.text.toLowerCase(),
+      folded: fold(b.text),
     }));
 
-  const matched = q
-    ? candidates.filter((c) => c.full.includes(q) || c.id.startsWith(q))
+  const matched = foldedQ
+    ? candidates.filter((c) => c.folded.includes(foldedQ) || c.id.toLowerCase().startsWith(rawQ))
     : candidates;
 
-  return matched.slice(0, 15);
+  return matched.slice(0, 15).map(({ id, label }) => ({ id, label }));
 }
 
 export async function clearLinksForBlock(blockId) {
@@ -284,9 +291,13 @@ export async function buildKnowledgeGraph({ includeTags = true, includeOrphans =
   const activeDocs = docs.filter((d) => !d.deleted_at);
   const docById = new Map(activeDocs.map((d) => [d.id, d]));
   const docByTitle = new Map();
+  const docByFoldedTitle = new Map();
   activeDocs.forEach((d) => {
-    const t = (d.title || '').trim();
-    if (t && !docByTitle.has(t)) docByTitle.set(t, d);
+    const title = (d.title || '').trim();
+    if (!title) return;
+    if (!docByTitle.has(title)) docByTitle.set(title, d);
+    const f = fold(title);
+    if (f && !docByFoldedTitle.has(f)) docByFoldedTitle.set(f, d);
   });
 
   const blockToDoc = new Map();
@@ -344,7 +355,7 @@ export async function buildKnowledgeGraph({ includeTags = true, includeOrphans =
       const eKey = `${srcKey}->${tagKey}:tag`;
       edgesMap.set(eKey, { source: srcKey, target: tagKey, kind: 'tag' });
     } else {
-      const targetDoc = docByTitle.get(targetTitle);
+      const targetDoc = docByTitle.get(targetTitle) || docByFoldedTitle.get(fold(targetTitle));
       let dstKey;
       if (targetDoc) {
         if (targetDoc.id === srcDocId) return; // 忽略自环

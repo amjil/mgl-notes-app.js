@@ -87,6 +87,16 @@ export function attachBlockSelection(host, editor, {
   function serializeSelectedText() {
     return selectedWrappers.map((w) => {
       const type = w.dataset.blockType || 'paragraph';
+      if (type === 'code') {
+        const lang = (w.querySelector('.mgl-code-block__lang')?.value || '').trim();
+        const code = (w.querySelector('.mgl-code-block__pre')?.textContent || '').replace(/\u200b/g, '');
+        return `\`\`\`${lang}\n${code}\n\`\`\``;
+      }
+      if (type === 'flashcard') {
+        const front = (w.querySelector('.fc-front')?.textContent || '').replace(/\u200b/g, '').trim();
+        const back = (w.querySelector('.fc-back')?.textContent || '').replace(/\u200b/g, '').trim();
+        return back ? `Q: ${front}\nA: ${back}` : `Q: ${front}`;
+      }
       const content = w.querySelector(':scope > .block-content, :scope > .toggle-header > .toggle-title');
       const text = editablePlainText(content).trim();
       if (type === 'divider') return '---';
@@ -94,7 +104,9 @@ export function attachBlockSelection(host, editor, {
       if (type === 'heading-2') return `## ${text}`;
       if (type === 'heading-3') return `### ${text}`;
       if (type === 'task') {
-        const checked = w.querySelector(':scope > input[type="checkbox"]')?.checked;
+        const checked = w.querySelector(
+          ':scope > .block-content > input[type="checkbox"], :scope > input[type="checkbox"]',
+        )?.checked;
         return `${checked ? '[x]' : '[ ]'} ${text}`;
       }
       if (type === 'list-item') return `• ${text}`;
@@ -142,7 +154,7 @@ export function attachBlockSelection(host, editor, {
     const selectedIds = new Set(selectedWrappers.map((w) => w.dataset.blockId).filter(Boolean));
     if (!selectedIds.size) return;
 
-    const ATOMIC = new Set(['divider', 'table', 'image', 'bookmark', 'unsupported']);
+    const ATOMIC = new Set(['divider', 'table', 'image', 'bookmark', 'flashcard', 'code', 'unsupported']);
     const walk = (nodes) => nodes.map((node) => {
       const next = { ...node };
       if (selectedIds.has(node.id) && !ATOMIC.has(node.type)) {

@@ -406,11 +406,12 @@ export function createTablePlugin() {
     attach(editorContent, { notify }) {
       editorContent.addEventListener('keydown', (e) => {
         const cell = e.target.closest?.('.mgl-cell');
-        if (!cell || !editorContent.contains(cell)) return;
+        const tableEl = cell?.closest?.('.mgl-table');
+        if (!cell || !tableEl || !editorContent.contains(tableEl)) return;
         if (e.key === 'Tab') {
           e.preventDefault();
           e.stopPropagation();
-          const all = Array.from(cell.closest('.mgl-table').querySelectorAll('.mgl-cell'));
+          const all = Array.from(tableEl.querySelectorAll('.mgl-cell'));
           const idx = all.indexOf(cell);
           const next = all[idx + (e.shiftKey ? -1 : 1)];
           if (next) next.focus();

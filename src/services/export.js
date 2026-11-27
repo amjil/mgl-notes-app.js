@@ -19,6 +19,16 @@ function blockPlain(row) {
     const data = decodeDataJson(row.data_json).data || {};
     return data.url ? `[${data.title || t('bookmark')}](${data.url})` : `[${t('bookmark')}]`;
   }
+  if (type === 'code') {
+    const lang = decodeDataJson(row.data_json).data?.lang || '';
+    return `\`\`\`${lang}\n${String(row.text || '')}\n\`\`\``;
+  }
+  if (type === 'flashcard') {
+    const data = decodeDataJson(row.data_json).data || {};
+    const front = String(data.front ?? row.text ?? '').trim();
+    const back = String(data.back ?? '').trim();
+    return back ? `Q: ${front}\nA: ${back}` : `Q: ${front}`;
+  }
   if (type === 'divider') return '---';
   if (type === 'heading-1') return `# ${text}`;
   if (type === 'heading-2') return `## ${text}`;
@@ -57,7 +67,7 @@ const EXPORT_HEADING_TAG = {
 
 function exportBlockContentHtml(node, ordPath) {
   const type = node.type || 'paragraph';
-  const inner = node.html || node.text || '';
+  const inner = node.html || escapeHtmlText(node.text || '').replace(/\n/g, '<br>');
 
   if (type === 'divider') return '<hr class="block-divider" />';
   if (type === 'image') {
@@ -71,6 +81,34 @@ function exportBlockContentHtml(node, ordPath) {
       return `<p class="block-content"><a href="${href}" rel="noopener">${label}</a></p>`;
     }
     return `<p class="block-placeholder">[${escapeHtmlText(t('bookmark'))}]</p>`;
+  }
+  if (type === 'code') {
+    const lang = node.data?.lang ? ` data-lang="${escapeHtmlAttr(node.data.lang)}"` : '';
+    return `<pre class="block-code"${lang}><code>${escapeHtmlText(node.text || '')}</code></pre>`;
+  }
+  if (type === 'flashcard') {
+    const data = node.data || {};
+    const front = escapeHtmlText(data.front ?? node.text ?? '');
+    const back = escapeHtmlText(data.back ?? '');
+    return `<div class="block-flashcard"><div class="fc-q">Q: ${front}</div>`
+      + (back ? `<div class="fc-a">A: ${back}</div>` : '')
+      + '</div>';
+  }
+  if (type === 'table') {
+    const d = node.data || {};
+    const cols = Math.max(1, Number(d['col-count'] ?? d.colCount ?? 2) || 2);
+    const rows = Math.max(1, Number(d['row-count'] ?? d.rowCount ?? 2) || 2);
+    const cells = d.cells || {};
+    let trs = '';
+    for (let r = 0; r < rows; r += 1) {
+      let tds = '';
+      for (let c = 0; c < cols; c += 1) {
+        const tag = c === 0 ? 'th' : 'td';
+        tds += `<${tag}>${escapeHtmlText(cells[`${c},${r}`] || '')}</${tag}>`;
+      }
+      trs += `<tr>${tds}</tr>`;
+    }
+    return `<table class="block-table">${trs}</table>`;
   }
   if (type === 'task') {
     const checked = node.checked ? ' checked' : '';
@@ -157,6 +195,31 @@ html, body {
   text-orientation: sideways;
 }
 a { color: #2f7d5f; }
+.block-code {
+  writing-mode: horizontal-tb;
+  padding: 10px 12px;
+  border: 1px solid rgba(120, 95, 50, 0.28);
+  border-radius: 6px;
+  background: rgba(120, 95, 50, 0.08);
+  font: 13px/1.5 ui-monospace, monospace;
+  white-space: pre;
+  overflow: auto;
+}
+.block-table {
+  writing-mode: horizontal-tb;
+  border-collapse: collapse;
+  margin: 0 10px 0 0;
+}
+.block-table th, .block-table td {
+  border: 1px solid rgba(120, 95, 50, 0.3);
+  padding: 6px 8px;
+  writing-mode: vertical-lr;
+}
+.block-flashcard {
+  padding: 8px 6px;
+  border: 1px solid rgba(47, 125, 95, 0.35);
+  border-radius: 6px;
+}
 `.trim();
 
 let cachedExportFontFaceCss = null;
@@ -549,20 +612,16 @@ export async function exportAllBackup() {
 
 /**
  * Restore documents and blocks from a full-library backup JSON file.
- * Idempotent: skips rows whose id already exists; queues document_create /
- * block_create ops for newly written rows, then rebuilds wiki/tag links.
+ * Newer incoming rows overwrite existing ones; every overwrite / restore queues
+ * the matching sync operations, then wiki/tag links are rebuilt.
  */
 export async function importBackupFile(file) {
   if (!file) throw new Error('No file');
   const raw = await file.text();
-  const data = JSON.parse(raw);
-  if (!data || !Array.isArray(data.documents) || !Array.isArray(data.blocks)) {
-    throw new Error('Invalid backup format');
-  }
+  const data = parseAllBackup(raw);
 
   const now = nowIso();
   const importedDocIds = new Set();
-
   const assetList = Array.isArray(data.assets) ? data.assets : [];
 
   await transaction(['documents', 'blocks', 'assets', 'operations'], 'readwrite', async (s) => {
@@ -570,17 +629,35 @@ export async function importBackupFile(file) {
       if (!doc?.id) continue;
       const existing = await req(s.documents.get(doc.id));
       if (existing && !backupRowIsNewer(doc, existing)) continue;
-      s.documents.put({ ...existing, ...doc, deleted_at: doc.deleted_at ?? null });
+      const nextDoc = { ...existing, ...doc, deleted_at: null, updated_at: doc.updated_at || now };
+      s.documents.put(nextDoc);
       importedDocIds.add(doc.id);
+
       if (!existing) {
         s.operations.put(makeOperation('document', doc.id, 'document_create', {
           id: doc.id,
-          title: doc.title || '',
-          type: doc.type || 'normal',
-          parent_id: doc.parent_id || null,
-          icon: doc.icon || null,
-          cover: doc.cover || null,
-        }, doc.created_at || now));
+          title: nextDoc.title || '',
+          type: nextDoc.type || 'normal',
+          parent_id: nextDoc.parent_id || null,
+          icon: nextDoc.icon || null,
+          cover: nextDoc.cover || null,
+        }, nextDoc.created_at || now));
+      } else {
+        if (existing.deleted_at) {
+          s.operations.put(makeOperation('document', doc.id, 'document_restore', {}, now));
+        }
+        const upd = {};
+        if ((existing.title || '') !== (nextDoc.title || '')) upd.title = nextDoc.title || '';
+        if ((existing.icon ?? null) !== (nextDoc.icon ?? null)) upd.icon = nextDoc.icon ?? null;
+        if ((existing.cover ?? null) !== (nextDoc.cover ?? null)) upd.cover = nextDoc.cover ?? null;
+        if (Object.keys(upd).length) {
+          s.operations.put(makeOperation('document', doc.id, 'document_update', upd, now));
+        }
+        if ((existing.parent_id ?? null) !== (nextDoc.parent_id ?? null)) {
+          s.operations.put(makeOperation('document', doc.id, 'document_move', {
+            parent_id: nextDoc.parent_id || null,
+          }, now));
+        }
       }
     }
 
@@ -588,19 +665,42 @@ export async function importBackupFile(file) {
       if (!blk?.id || !blk?.document_id) continue;
       const existing = await req(s.blocks.get(blk.id));
       if (existing && !backupRowIsNewer(blk, existing)) continue;
-      s.blocks.put({ ...existing, ...blk, deleted_at: blk.deleted_at ?? null });
+      const nextBlk = { ...existing, ...blk, deleted_at: null, updated_at: blk.updated_at || now };
+      s.blocks.put(nextBlk);
       importedDocIds.add(blk.document_id);
-      if (!existing) {
+
+      if (!existing || existing.deleted_at) {
+        // Emit block_create when reviving a locally soft-deleted block so remote copies restore it too
         s.operations.put(makeOperation('block', blk.id, 'block_create', {
           id: blk.id,
           document_id: blk.document_id,
-          parent_id: blk.parent_id || null,
-          type: blk.type || 'paragraph',
-          text: blk.text || '',
-          checked: Boolean(blk.checked),
-          data_json: blk.data_json ?? null,
-          order_index: Number(blk.order_index ?? 1000),
-        }, blk.created_at || now));
+          parent_id: nextBlk.parent_id || null,
+          type: nextBlk.type || 'paragraph',
+          text: nextBlk.text || '',
+          checked: Boolean(nextBlk.checked),
+          data_json: nextBlk.data_json ?? null,
+          order_index: Number(nextBlk.order_index ?? 1000),
+        }, existing?.deleted_at ? now : (nextBlk.created_at || now)));
+      } else {
+        const upd = {};
+        if ((existing.text || '') !== (nextBlk.text || '')) upd.text = nextBlk.text || '';
+        if ((existing.type || 'paragraph') !== (nextBlk.type || 'paragraph')) upd.type = nextBlk.type || 'paragraph';
+        if ((existing.data_json ?? null) !== (nextBlk.data_json ?? null)) upd.data_json = nextBlk.data_json ?? null;
+        if (Object.keys(upd).length) {
+          s.operations.put(makeOperation('block', blk.id, 'block_update', upd, now));
+        }
+        if (Boolean(existing.checked) !== Boolean(nextBlk.checked)) {
+          s.operations.put(makeOperation('block', blk.id, 'block_check', {
+            checked: Boolean(nextBlk.checked),
+          }, now));
+        }
+        if ((existing.parent_id ?? null) !== (nextBlk.parent_id ?? null)
+          || Number(existing.order_index) !== Number(nextBlk.order_index)) {
+          s.operations.put(makeOperation('block', blk.id, 'block_move', {
+            parent_id: nextBlk.parent_id || null,
+            order_index: Number(nextBlk.order_index ?? 1000),
+          }, now));
+        }
       }
     }
 
