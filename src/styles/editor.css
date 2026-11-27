@@ -621,3 +621,25 @@
 .block-sel-bar__danger:hover {
   background: color-mix(in srgb, var(--app-danger) 14%, transparent) !important;
 }
+
+/* Fit 3-digit pixel widths cleanly inside the narrow 3.3rem / 3rem toolbar rail */
+.note-editor .mgl-editor-scope .image-size-controls input[type="number"] {
+  font-size: 12px;
+  padding: 0.15rem;
+  text-align: center;
+}
+
+/* Subtle bronze vertical divider matching the parchment & dark themes */
+.note-editor .mgl-editor-scope .editor-content hr {
+  width: 2px;
+  border: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--app-line-strong) 18%,
+    var(--app-accent-2) 50%,
+    var(--app-line-strong) 82%,
+    transparent 100%
+  );
+  margin: 0 18px;
+}

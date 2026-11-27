@@ -144,7 +144,12 @@ function leaveApp() {
 
 async function doLogout() {
   await unmountCurrent();
-  await push();
+  if (navigator.onLine !== false) {
+    await Promise.race([
+      push().catch(() => null),
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]);
+  }
   await logout();
 }
 

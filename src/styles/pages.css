@@ -1787,3 +1787,39 @@ mark.search-mark {
   gap: 1rem;
 }
 
+
+/* Prevent bottom-border clipping on full-height stretched cards and nested trees */
+.doc-tree__children,
+.doc-card {
+  box-sizing: border-box;
+}
+
+/* Strip native button chrome when .doc-card__open renders as <button> in select mode */
+.doc-card__open {
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Tighten gap between checkbox and text inside task cards */
+.task-card .doc-card__open {
+  padding-inline-start: 0.4rem;
+}
+
+/* Prevent flex-shrinking of title/search inputs and date controls directly inside .note-view__head */
+.note-view__head > .mn-input,
+.note-view__head > .note-date {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+
+/* Keep YYYY-MM-DD and review counters (0 / 0) un-squished even when carrying .mn-upright */
+.note-date {
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: sideways;
+  text-combine-upright: none;
+  -webkit-text-combine: none;
+  white-space: nowrap;
+}

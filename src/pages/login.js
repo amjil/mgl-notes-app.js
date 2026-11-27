@@ -62,17 +62,26 @@ export function mountLogin(container, { query = {} } = {}) {
     }
   }
 
+  // Re-enable login button and clear stale server errors when the user edits the server URL.
+  serverInput.addEventListener('input', () => {
+    error.textContent = '';
+    submit.disabled = false;
+  });
+
   async function handleReturn() {
     const { state, status, result } = query;
-    // Drop the one-time params first so a refresh never replays them.
-    history.replaceState(null, '', `${location.pathname}${location.search}#/login`);
     setBusy(true);
     hint.textContent = t('oidcSigningIn');
     try {
       await finishOidcLogin({ state, status, result });
+      history.replaceState(null, '', `${location.pathname}${location.search}#/login`);
       navigate('/today', { replace: true });
     } catch (err) {
       if (destroyed) return;
+      // Only strip callback params once consumed or rejected by the server.
+      if (!err?.network) {
+        history.replaceState(null, '', `${location.pathname}${location.search}#/login`);
+      }
       hint.textContent = t('oidcHint');
       error.textContent = errorText(err);
       setBusy(false);

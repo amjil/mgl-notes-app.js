@@ -95,7 +95,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Same-origin static assets + navigation: Stale-While-Revalidate
+  // 3a. HTML navigations: Network-First so new deployments never serve stale index.html pointing to missing chunks
+  if (url.origin === self.location.origin && request.mode === 'navigate') {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        try {
+          const net = await fetch(request);
+          return putOk(cache, './index.html', net);
+        } catch {
+          return (await cache.match('./index.html'))
+            || (await cache.match('./'))
+            || Response.error();
+        }
+      }),
+    );
+    return;
+  }
+
+  // 3b. Same-origin static assets (hashed JS/CSS/icons): Stale-While-Revalidate
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
@@ -105,14 +122,7 @@ self.addEventListener('fetch', (event) => {
           .catch(() => null);
 
         if (cached) return cached;
-        const net = await networkPromise;
-        if (net) return net;
-        if (request.mode === 'navigate') {
-          return (await cache.match('./index.html'))
-            || (await cache.match('./'))
-            || Response.error();
-        }
-        return Response.error();
+        return (await networkPromise) || Response.error();
       }),
     );
   }

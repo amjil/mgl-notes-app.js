@@ -128,13 +128,18 @@ export function finishOidcLogin({ state, status, result }) {
   const p = (async () => {
     const pending = loadPending();
     if (!state || !pending || pending.state !== state) throw new OidcError('invalid_state');
+    let shouldClear = true;
     try {
       if (status !== 'ok') throw new OidcError(result || 'login_failed');
       const res = await exchange(state, pending.verifier);
       setSession(res.token, res.user);
       return res.user;
+    } catch (e) {
+      // Preserve PKCE verifier on transient network failures so a reload/retry can complete exchange.
+      if (e instanceof ApiError && e.network) shouldClear = false;
+      throw e;
     } finally {
-      clearPending();
+      if (shouldClear) clearPending();
     }
   })();
   inflight.set(state, p);

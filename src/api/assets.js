@@ -6,6 +6,8 @@ import { apiBase } from '../config.js';
 import { clearSession, token } from '../session.js';
 import { ApiError } from './client.js';
 
+const ASSET_TIMEOUT_MS = 30000;
+
 function authHeaders(extra = {}) {
   const headers = { Accept: 'application/json', ...extra };
   if (token()) headers.Authorization = `Bearer ${token()}`;
@@ -21,6 +23,20 @@ function errorMessage(body, status) {
   return `HTTP ${status}`;
 }
 
+async function fetchWithTimeout(url, init, timeoutMs = ASSET_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = timeoutMs > 0
+    ? setTimeout(() => controller.abort(new Error('Asset request timeout')), timeoutMs)
+    : 0;
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (e) {
+    throw new ApiError('Cannot reach sync server', { status: 0, body: String(e) });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** POST /api/assets/upload (multipart) */
 export async function uploadAssetFile({
   id,
@@ -29,6 +45,7 @@ export async function uploadAssetFile({
   sha256,
   sizeBytes,
   blob,
+  timeoutMs = ASSET_TIMEOUT_MS,
 }) {
   const url = `${apiBase()}/api/assets/upload`;
   const form = new FormData();
@@ -39,16 +56,11 @@ export async function uploadAssetFile({
   form.append('size_bytes', String(sizeBytes ?? blob?.size ?? 0));
   form.append('file', blob, filename || 'file');
 
-  let res;
-  try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: authHeaders(),
-      body: form,
-    });
-  } catch (e) {
-    throw new ApiError('Cannot reach sync server', { status: 0, body: String(e) });
-  }
+  const res = await fetchWithTimeout(
+    url,
+    { method: 'POST', headers: authHeaders(), body: form },
+    timeoutMs,
+  );
 
   if (res.status === 401) clearSession('expired');
   if (!res.ok) {
@@ -63,17 +75,16 @@ export async function uploadAssetFile({
   return true;
 }
 
-/** GET /api/assets/:id → Blob */
-export async function downloadAssetFile(id) {
+/** GET /api/assets/:id -> Blob */
+export async function downloadAssetFile(id, { timeoutMs = ASSET_TIMEOUT_MS } = {}) {
   if (!id) throw new ApiError('Missing asset id', { status: 400 });
   const url = `${apiBase()}/api/assets/${encodeURIComponent(id)}`;
 
-  let res;
-  try {
-    res = await fetch(url, { method: 'GET', headers: authHeaders() });
-  } catch (e) {
-    throw new ApiError('Cannot reach sync server', { status: 0, body: String(e) });
-  }
+  const res = await fetchWithTimeout(
+    url,
+    { method: 'GET', headers: authHeaders() },
+    timeoutMs,
+  );
 
   if (res.status === 401) clearSession('expired');
   if (!res.ok) {

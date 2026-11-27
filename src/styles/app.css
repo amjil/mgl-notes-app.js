@@ -605,3 +605,26 @@ textarea.mn-input {
     animation: none !important;
   }
 }
+
+/* Active visual feedback for ghost toggle buttons (e.g. Select mode) */
+.btn--ghost.is-active {
+  background: var(--app-accent-soft);
+  border-color: color-mix(in srgb, var(--app-accent) 45%, transparent);
+  color: var(--app-accent);
+  font-weight: 600;
+}
+
+/* Reset physical sizing on prompt vertical inputs to match search/title/settings inputs */
+.app-prompt__input.mn-input {
+  width: auto;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+}
+
+/* Keep multi-character shortcut hints readable along vertical columns instead of squishing via mn-upright */
+.cmd-palette__hint {
+  text-orientation: sideways;
+  text-combine-upright: none;
+  -webkit-text-combine: none;
+}

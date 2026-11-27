@@ -187,11 +187,12 @@ async function pushNow() {
   if (!loggedIn()) return 'unauthorized';
   status('syncing', 'push');
 
+  let assetUploadError = null;
   try {
     await uploadPendingAssets();
   } catch (e) {
-    console.warn('[sync] asset upload failed', e);
-    throw e;
+    assetUploadError = e;
+    console.warn('[sync] asset upload failed; continuing with non-asset ops', e);
   }
 
   const unsynced = (await getAllByIndex('operations', 'synced', 0))
@@ -199,10 +200,6 @@ async function pushNow() {
   const pushable = [];
   for (const op of unsynced) {
     if (await isOpPushable(op)) pushable.push(op);
-  }
-  if (!pushable.length) {
-    status('ok', unsynced.length ? 'waiting-assets' : 'push');
-    return unsynced.length ? 'waiting-assets' : 'empty';
   }
 
   for (let i = 0; i < pushable.length; i += PUSH_BATCH) {
@@ -224,6 +221,14 @@ async function pushNow() {
         toastRenames(notices);
       }
     }
+  }
+
+  // Re-throw after non-asset ops have safely synced so backoff retry can re-attempt asset upload.
+  if (assetUploadError) throw assetUploadError;
+
+  if (!pushable.length) {
+    status('ok', unsynced.length ? 'waiting-assets' : 'push');
+    return unsynced.length ? 'waiting-assets' : 'empty';
   }
   status('ok', 'push');
   return 'ok';
