@@ -41,6 +41,7 @@
   --app-radius: 0.95rem;
   --app-rail-w: 4.75rem;
   --app-ime-kb: 0px;
+  --app-ime-cand: 0px;
   --app-vh: var(--mn-vh);
   --app-font-scale: 1;
 
@@ -399,7 +400,7 @@ textarea.mn-input {
 .app-toasts {
   position: fixed;
   right: calc(1.25rem + env(safe-area-inset-right, 0px));
-  bottom: calc(1.25rem + var(--app-ime-kb) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(1.25rem + var(--app-ime-kb) + var(--app-ime-cand) + env(safe-area-inset-bottom, 0px));
   left: auto;
   display: flex;
   flex-direction: column; /* under vertical-lr: toasts run left → right */
@@ -584,6 +585,10 @@ textarea.mn-input {
   white-space: nowrap;
   max-height: 45%;
   flex: 0 1 auto;
+  /* Keep multi-character shortcut hints readable along vertical columns instead of squishing via mn-upright */
+  text-orientation: sideways;
+  text-combine-upright: none;
+  -webkit-text-combine: none;
 }
 
 @keyframes app-fade-in {
@@ -620,11 +625,4 @@ textarea.mn-input {
   max-width: none;
   height: auto;
   min-height: 0;
-}
-
-/* Keep multi-character shortcut hints readable along vertical columns instead of squishing via mn-upright */
-.cmd-palette__hint {
-  text-orientation: sideways;
-  text-combine-upright: none;
-  -webkit-text-combine: none;
 }

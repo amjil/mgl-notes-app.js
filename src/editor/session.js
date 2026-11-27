@@ -20,7 +20,7 @@ import { attachSelectionToolbar } from './selection-toolbar.js';
 import { attachBlockSelection } from './block-selection.js';
 import { createEditorHistory } from './history.js';
 import { decorateHost, hydrateBlockRefTitles, WIKI_SEL } from './wiki.js';
-import { attachEditorIme, commitPending } from '../ime/index.js';
+import { attachEditorIme, commitPending, dismissOwnedIme } from '../ime/index.js';
 import { isQuotaError } from '../db/idb.js';
 import { onBeforePull } from '../sync/sync.js';
 import { emit, on } from '../events.js';
@@ -566,4 +566,18 @@ function decorateToolbar(host, editor, history, insertImageFromFile) {
   const sep = document.createElement('div');
   sep.className = 'toolbar-sep';
   toolbar.prepend(group, sep);
+
+  // Mobile-only "done" button: dismiss the keyboard and restore the nav chrome.
+  const doneBtn = document.createElement('button');
+  doneBtn.type = 'button';
+  doneBtn.className = 'toolbar-kb-done';
+  doneBtn.title = t('confirm');
+  doneBtn.textContent = '✓';
+  doneBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  doneBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    dismissOwnedIme();
+    document.activeElement?.blur?.();
+  });
+  toolbar.prepend(doneBtn);
 }

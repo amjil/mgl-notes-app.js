@@ -154,6 +154,18 @@
   display: none;
 }
 
+/* "Done / dismiss keyboard" button: only while the mobile keyboard is open. */
+.note-editor .mgl-editor-scope .toolbar button.toolbar-kb-done {
+  display: none;
+  color: var(--app-accent);
+  border-color: color-mix(in srgb, var(--app-accent) 40%, transparent);
+  background: var(--app-accent-soft);
+}
+
+body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-kb-done {
+  display: inline-flex;
+}
+
 .note-editor .mgl-editor-scope .image-size-controls {
   writing-mode: horizontal-tb;
   -webkit-writing-mode: horizontal-tb;
@@ -178,7 +190,10 @@
   border-radius: 0.45rem;
   color: var(--app-text);
   font-family: var(--app-font-ui);
-  font-size: 14px;
+  /* Fit 3-digit pixel widths inside the narrow toolbar rail */
+  font-size: 12px;
+  padding: 0.2rem 0.15rem;
+  text-align: center;
 }
 
 .note-editor .mgl-editor-scope .editor-content {
@@ -524,7 +539,7 @@
   left: 50%;
   right: auto;
   top: auto;
-  bottom: calc(var(--app-ime-kb) + env(safe-area-inset-bottom, 0px) + 0.55rem);
+  bottom: calc(var(--app-ime-kb) + var(--app-ime-cand) + env(safe-area-inset-bottom, 0px) + 0.55rem);
   transform: translateX(-50%);
   width: min(22rem, calc(100vw - 1.5rem));
   justify-content: center;
@@ -595,7 +610,7 @@
 .block-sel-bar {
   left: 50%;
   top: auto;
-  bottom: calc(var(--app-ime-kb) + env(safe-area-inset-bottom, 0px) + 1rem);
+  bottom: calc(var(--app-ime-kb) + var(--app-ime-cand) + env(safe-area-inset-bottom, 0px) + 1rem);
   transform: translateX(-50%);
   flex-wrap: wrap;
   max-width: min(36rem, calc(100vw - 1.5rem));
@@ -622,13 +637,6 @@
   background: color-mix(in srgb, var(--app-danger) 14%, transparent) !important;
 }
 
-/* Fit 3-digit pixel widths cleanly inside the narrow 3.3rem / 3rem toolbar rail */
-.note-editor .mgl-editor-scope .image-size-controls input[type="number"] {
-  font-size: 12px;
-  padding: 0.15rem;
-  text-align: center;
-}
-
 /* Subtle bronze vertical divider matching the parchment & dark themes */
 .note-editor .mgl-editor-scope .editor-content hr {
   width: 2px;
@@ -642,4 +650,17 @@
     transparent 100%
   );
   margin: 0 18px;
+}
+
+/* Constrain toolbar scrollport strictly above the mobile virtual keyboard and candidate bar */
+body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar {
+  align-self: flex-start;
+  height: calc(100% - var(--app-ime-cand, 0px));
+  max-height: calc(var(--app-vh, 100dvh) - var(--app-ime-kb, 0px) - var(--app-ime-cand, 0px) - env(safe-area-inset-top, 0px));
+  padding-bottom: 0.75rem;
+  scroll-padding-bottom: 0.75rem;
+}
+
+body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .editor-content {
+  padding-bottom: calc(1.35rem + var(--app-ime-cand, 0px));
 }

@@ -1,12 +1,16 @@
 /**
  * Interactive Force-Directed Knowledge Graph page (<canvas>).
- * Supports pan, zoom, node dragging, neighbor highlighting, and vertical-lr Mongolian labels.
+ * Supports desktop pan/wheel-zoom, mobile pinch-to-zoom, node dragging,
+ * neighbor highlighting, theme-aware cached palette, and vertical-lr Mongolian labels.
  */
 import { buildKnowledgeGraph, openOrCreateByTitle } from '../services/links.js';
 import { on } from '../events.js';
 import { navigate } from '../router.js';
 import { t } from '../i18n.js';
 import { h } from '../util.js';
+
+const MIN_SCALE = 0.2;
+const MAX_SCALE = 3.5;
 
 export function mountGraph(container) {
   let includeTags = true;
@@ -34,16 +38,31 @@ export function mountGraph(container) {
     },
   }, t('all'));
 
+  const zoomInBtn = h('button', {
+    type: 'button',
+    class: 'btn btn--ghost',
+    'aria-label': 'Zoom in',
+    onclick: () => zoomAt(width / 2, height / 2, 1.25),
+  }, h('span', { class: 'btn__icon' }, '＋'));
+
+  const zoomOutBtn = h('button', {
+    type: 'button',
+    class: 'btn btn--ghost',
+    'aria-label': 'Zoom out',
+    onclick: () => zoomAt(width / 2, height / 2, 0.8),
+  }, h('span', { class: 'btn__icon' }, '−'));
+
   const resetBtn = h('button', {
     type: 'button',
     class: 'btn btn--ghost',
+    'aria-label': 'Reset view',
     onclick: () => resetCamera(),
-  }, '⌖');
+  }, h('span', { class: 'btn__icon' }, '⌖'));
 
   const head = h('header', { class: 'note-view__head', dataset: { mnScrollY: '' } },
     h('h1', { class: 'page-head__title' }, t('graph')),
     h('div', { class: 'page-head__group' }, tagBtn, orphanBtn),
-    resetBtn);
+    h('div', { class: 'page-head__group' }, zoomInBtn, zoomOutBtn, resetBtn));
 
   const canvas = h('canvas', { class: 'graph-canvas' });
   const emptyEl = h('p', { class: 'doc-list__empty graph-empty', hidden: true }, t('empty'));
@@ -56,7 +75,35 @@ export function mountGraph(container) {
   let height = 600;
   let dpr = window.devicePixelRatio || 1;
 
-  // 物理模型与相机状态
+  // Cached theme tokens to avoid calling getComputedStyle() on every animation frame
+  let palette = {
+    accent: '#246a4e',
+    gold: '#946b2d',
+    text: '#18201c',
+    muted: '#5c6659',
+    line: 'rgba(110, 88, 48, 0.32)',
+    daily: '#2b6cb0',
+    fontMongol: 'serif',
+    fontSize: 14,
+  };
+
+  function refreshPalette() {
+    const style = getComputedStyle(document.documentElement);
+    const scaleRaw = Number(style.getPropertyValue('--app-font-scale').trim());
+    const fontScale = Number.isFinite(scaleRaw) && scaleRaw > 0 ? scaleRaw : 1;
+    palette = {
+      accent: style.getPropertyValue('--app-accent').trim() || '#246a4e',
+      gold: style.getPropertyValue('--app-accent-2').trim() || '#946b2d',
+      text: style.getPropertyValue('--app-text').trim() || '#18201c',
+      muted: style.getPropertyValue('--app-muted').trim() || '#5c6659',
+      line: style.getPropertyValue('--app-line-strong').trim() || 'rgba(110, 88, 48, 0.32)',
+      daily: style.getPropertyValue('--app-daily-color').trim() || '#2b6cb0',
+      fontMongol: style.getPropertyValue('--app-font-mongol').trim() || 'serif',
+      fontSize: Math.round(14 * fontScale),
+    };
+  }
+
+  // Physics and camera state
   let nodes = [];
   let edges = [];
   let adj = new Map();
@@ -67,6 +114,12 @@ export function mountGraph(container) {
   let panning = false;
   let panStart = { x: 0, y: 0 };
   let pointerMoved = false;
+
+  // Multi-touch pinch state
+  const activePointers = new Map();
+  let pinching = false;
+  let pinchDist = 0;
+  let pinchMid = { x: 0, y: 0 };
 
   function resize() {
     const rect = stage.getBoundingClientRect();
@@ -87,6 +140,15 @@ export function mountGraph(container) {
     scheduleTick();
   }
 
+  function zoomAt(sx, sy, factor) {
+    const nextK = Math.min(MAX_SCALE, Math.max(MIN_SCALE, cam.k * factor));
+    if (nextK === cam.k) return;
+    cam.x = sx - ((sx - cam.x) / cam.k) * nextK;
+    cam.y = sy - ((sy - cam.y) / cam.k) * nextK;
+    cam.k = nextK;
+    scheduleTick();
+  }
+
   function screenToWorld(sx, sy) {
     return {
       x: (sx - cam.x) / cam.k,
@@ -98,11 +160,12 @@ export function mountGraph(container) {
     return Math.min(18, 5.5 + Math.sqrt(n.degree || 0) * 2.4);
   }
 
-  function hitTest(sx, sy) {
+  function hitTest(sx, sy, isTouch = false) {
     const p = screenToWorld(sx, sy);
-    for (let i = nodes.length - 1; i >= 0; i--) {
+    const slop = (isTouch ? 12 : 4) / cam.k;
+    for (let i = nodes.length - 1; i >= 0; i -= 1) {
       const n = nodes[i];
-      const r = nodeRadius(n) + 4 / cam.k;
+      const r = nodeRadius(n) + slop;
       const dx = p.x - n.x;
       const dy = p.y - n.y;
       if (dx * dx + dy * dy <= r * r) return n;
@@ -143,6 +206,8 @@ export function mountGraph(container) {
       adj.get(e.targetNode.id).add(e.sourceNode.id);
     });
 
+    hovered = null;
+    dragged = null;
     if (cam.x === 0 && cam.y === 0) resetCamera();
     alpha = 1;
     scheduleTick();
@@ -156,12 +221,12 @@ export function mountGraph(container) {
     const springK = 0.045;
     const centerGravity = 0.012;
 
-    // 1. 库仑斥力 + 向心引力
-    for (let i = 0; i < N; i++) {
+    // 1. Coulomb repulsion + weak center gravity
+    for (let i = 0; i < N; i += 1) {
       const a = nodes[i];
       a.vx -= a.x * centerGravity * alpha;
       a.vy -= a.y * centerGravity * alpha;
-      for (let j = i + 1; j < N; j++) {
+      for (let j = i + 1; j < N; j += 1) {
         const b = nodes[j];
         let dx = b.x - a.x;
         let dy = b.y - a.y;
@@ -182,7 +247,7 @@ export function mountGraph(container) {
       }
     }
 
-    // 2. 胡克弹簧引力
+    // 2. Hooke spring attraction along edges
     for (const e of edges) {
       const a = e.sourceNode;
       const b = e.targetNode;
@@ -199,7 +264,7 @@ export function mountGraph(container) {
       b.vy -= fy;
     }
 
-    // 3. 速度阻尼与位置更新
+    // 3. Velocity damping and integration
     for (const n of nodes) {
       if (n === dragged) {
         n.vx = 0;
@@ -217,14 +282,16 @@ export function mountGraph(container) {
   }
 
   function draw() {
-    const style = getComputedStyle(document.documentElement);
-    const colAccent = style.getPropertyValue('--app-accent').trim() || '#2f7d5f';
-    const colGold = style.getPropertyValue('--app-accent-2').trim() || '#8a6a2c';
-    const colText = style.getPropertyValue('--app-text').trim() || '#1c221e';
-    const colMuted = style.getPropertyValue('--app-muted').trim() || '#5f6a5c';
-    const colLine = style.getPropertyValue('--app-line-strong').trim() || 'rgba(120,95,50,0.38)';
-    const colDaily = style.getPropertyValue('--app-daily-color').trim() || '#2b6cb0';
-    const fontMongol = style.getPropertyValue('--app-font-mongol').trim() || 'serif';
+    const {
+      accent: colAccent,
+      gold: colGold,
+      text: colText,
+      muted: colMuted,
+      line: colLine,
+      daily: colDaily,
+      fontMongol,
+      fontSize,
+    } = palette;
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -235,7 +302,7 @@ export function mountGraph(container) {
     const focusNode = dragged || hovered;
     const neighborSet = focusNode ? (adj.get(focusNode.id) || new Set()) : null;
 
-    // 1. 绘制连线
+    // 1. Render edges
     for (const e of edges) {
       const isHi = focusNode
         && (e.sourceNode === focusNode || e.targetNode === focusNode);
@@ -251,7 +318,10 @@ export function mountGraph(container) {
     }
     ctx.setLineDash([]);
 
-    // 2. 绘制节点与竖排蒙古文标题
+    // 2. Render nodes and vertical Mongolian labels
+    const regularFont = `${fontSize}px ${fontMongol}`;
+    const boldFont = `600 ${fontSize}px ${fontMongol}`;
+
     for (const n of nodes) {
       const r = nodeRadius(n);
       const isFocus = n === focusNode;
@@ -267,7 +337,6 @@ export function mountGraph(container) {
       } else if (n.kind === 'daily') {
         ctx.fillStyle = colDaily;
       } else if (n.kind === 'ghost') {
-        ctx.fillStyle = 'transparent';
         ctx.strokeStyle = colMuted;
         ctx.lineWidth = 1.5 / cam.k;
         ctx.stroke();
@@ -282,13 +351,13 @@ export function mountGraph(container) {
         ctx.stroke();
       }
 
-      // 缩放足够大或悬停时，以竖排方向（顺时针旋转 90° 向下延伸）绘制传统蒙古文标签
+      // Draw traditional Mongolian label rotated 90deg clockwise (top-to-bottom)
       if (cam.k >= 0.55 || isFocus || isNeighbor) {
         const text = (n.label || t('untitled')).slice(0, 22);
         ctx.save();
         ctx.translate(n.x, n.y + r + 6 / cam.k);
-        ctx.rotate(Math.PI / 2); // 竖排向下渲染蒙古文词条
-        ctx.font = `${isFocus ? '600 ' : ''}14px ${fontMongol}`;
+        ctx.rotate(Math.PI / 2);
+        ctx.font = isFocus ? boldFont : regularFont;
         ctx.fillStyle = isFocus ? colAccent : colText;
         ctx.textBaseline = 'middle';
         ctx.fillText(text, 0, 0);
@@ -311,7 +380,7 @@ export function mountGraph(container) {
   }
 
   // -------------------------------------------------------------------------
-  // 鼠标 / 触控交互：拖拽节点、平移画布、滚轮缩放、点击跳转
+  // Pointer, multi-touch pinch-zoom, and wheel interactions
   // -------------------------------------------------------------------------
 
   const getLocalXY = (e) => {
@@ -319,13 +388,38 @@ export function mountGraph(container) {
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   };
 
+  function twoFingerMetrics() {
+    const pts = [...activePointers.values()];
+    const a = pts[0];
+    const b = pts[1];
+    return {
+      dist: Math.hypot(b.x - a.x, b.y - a.y) || 1,
+      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    };
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.button != null && e.button !== 0) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     canvas.setPointerCapture?.(e.pointerId);
-    const { x, y } = getLocalXY(e);
+    const pos = getLocalXY(e);
+    activePointers.set(e.pointerId, pos);
+
+    // Transition to pinch-to-zoom when a second touch pointer lands
+    if (activePointers.size >= 2) {
+      dragged = null;
+      panning = false;
+      pointerMoved = true;
+      pinching = true;
+      const m = twoFingerMetrics();
+      pinchDist = m.dist;
+      pinchMid = m.mid;
+      scheduleTick();
+      return;
+    }
+
     pointerMoved = false;
-    panStart = { x, y };
-    const hit = hitTest(x, y);
+    panStart = pos;
+    const hit = hitTest(pos.x, pos.y, e.pointerType === 'touch');
     if (hit) {
       dragged = hit;
       alpha = Math.max(alpha, 0.3);
@@ -336,33 +430,77 @@ export function mountGraph(container) {
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    const { x, y } = getLocalXY(e);
-    if (Math.hypot(x - panStart.x, y - panStart.y) > 4) pointerMoved = true;
+    const pos = getLocalXY(e);
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, pos);
+    }
 
-    if (dragged) {
-      const p = screenToWorld(x, y);
-      dragged.x = p.x;
-      dragged.y = p.y;
-      alpha = Math.max(alpha, 0.25);
-      scheduleTick();
+    // Two-finger pinch zoom + simultaneous pan around the finger midpoint
+    if (pinching && activePointers.size >= 2) {
+      const m = twoFingerMetrics();
+      cam.x += m.mid.x - pinchMid.x;
+      cam.y += m.mid.y - pinchMid.y;
+      if (pinchDist > 1) {
+        zoomAt(m.mid.x, m.mid.y, m.dist / pinchDist);
+      } else {
+        scheduleTick();
+      }
+      pinchDist = m.dist;
+      pinchMid = m.mid;
       return;
     }
-    if (panning) {
-      cam.x += x - panStart.x;
-      cam.y += y - panStart.y;
-      panStart = { x, y };
-      scheduleTick();
-      return;
+
+    if (activePointers.size === 1) {
+      if (Math.hypot(pos.x - panStart.x, pos.y - panStart.y) > 4) pointerMoved = true;
+
+      if (dragged) {
+        const p = screenToWorld(pos.x, pos.y);
+        dragged.x = p.x;
+        dragged.y = p.y;
+        alpha = Math.max(alpha, 0.25);
+        scheduleTick();
+        return;
+      }
+      if (panning) {
+        cam.x += pos.x - panStart.x;
+        cam.y += pos.y - panStart.y;
+        panStart = pos;
+        scheduleTick();
+        return;
+      }
     }
-    const hit = hitTest(x, y);
-    if (hit !== hovered) {
-      hovered = hit;
-      canvas.style.cursor = hit ? 'pointer' : 'grab';
-      scheduleTick();
+
+    if (e.pointerType !== 'touch') {
+      const hit = hitTest(pos.x, pos.y, false);
+      if (hit !== hovered) {
+        hovered = hit;
+        canvas.style.cursor = hit ? 'pointer' : 'grab';
+        scheduleTick();
+      }
     }
   });
 
-  const endPointer = () => {
+  const endPointer = (e) => {
+    activePointers.delete(e.pointerId);
+    try { canvas.releasePointerCapture?.(e.pointerId); } catch { /* ignore */ }
+
+    if (pinching) {
+      if (activePointers.size === 1) {
+        // Hand off seamlessly to single-finger panning with the remaining pointer
+        const remaining = activePointers.values().next().value;
+        pinching = false;
+        dragged = null;
+        panning = true;
+        pointerMoved = true;
+        panStart = { ...remaining };
+      } else if (activePointers.size === 0) {
+        pinching = false;
+        panning = false;
+        dragged = null;
+      }
+      return;
+    }
+
     if (dragged && !pointerMoved) {
       const target = dragged;
       dragged = null;
@@ -388,19 +526,26 @@ export function mountGraph(container) {
     e.preventDefault();
     const { x, y } = getLocalXY(e);
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    const nextK = Math.min(3.5, Math.max(0.2, cam.k * factor));
-    cam.x = x - ((x - cam.x) / cam.k) * nextK;
-    cam.y = y - ((y - cam.y) / cam.k) * nextK;
-    cam.k = nextK;
-    scheduleTick();
+    zoomAt(x, y, factor);
   }, { passive: false });
 
   const ro = new ResizeObserver(resize);
   ro.observe(stage);
 
+  // Refresh cached palette immediately when dark/light mode or font scale changes
+  const themeObserver = new MutationObserver(() => {
+    refreshPalette();
+    scheduleTick();
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme', 'style'],
+  });
+
   const offDocs = on('documents-changed', () => { void reloadData(); });
   const offBlocks = on('blocks-changed', () => { void reloadData(); });
 
+  refreshPalette();
   resize();
   resetCamera();
   void reloadData();
@@ -410,6 +555,7 @@ export function mountGraph(container) {
       alive = false;
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
+      themeObserver.disconnect();
       offDocs();
       offBlocks();
     },

@@ -277,6 +277,36 @@ function attachVirtualKeyboard(ime, { keepSelector = '' } = {}) {
   };
 }
 
+function measureOverlayHeight(el) {
+  if (!el) return 0;
+  const style = getComputedStyle(el);
+  if (style.display === 'none' || style.visibility === 'hidden') return 0;
+  let height = Math.max(el.getBoundingClientRect?.().height || 0, el.offsetHeight || 0);
+  if (height === 0 && el.shadowRoot) {
+    for (const child of el.shadowRoot.children) {
+      if (child.tagName === 'STYLE') continue;
+      const cs = getComputedStyle(child);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const ch = Math.max(child.getBoundingClientRect?.().height || 0, child.offsetHeight || 0);
+      if (ch > height) height = ch;
+    }
+  }
+  return Math.ceil(height);
+}
+
+function measureCandidatesHeight() {
+  if (!preferVirtualIme()) return 0;
+  let maxH = 0;
+  document.querySelectorAll('mgl-candidates').forEach((el) => {
+    if (!el.visible && !el.hasAttribute('visible')) return;
+    const h = measureOverlayHeight(el);
+    if (h > maxH) maxH = h;
+  });
+  return maxH;
+}
+
+let refreshKeyboardMetrics = () => {};
+
 /** Keep every mobile instance's candidate bar above the virtual keyboard. */
 export function syncMobileCandidateBars() {
   instances.forEach((ime) => {
@@ -284,30 +314,72 @@ export function syncMobileCandidateBars() {
       ime.syncMobileChrome();
     }
   });
+  refreshKeyboardMetrics();
 }
 
-/** Track the virtual keyboard height in --app-ime-kb so the shell shrinks above it. */
+/**
+ * Track built-in virtual keyboard, mobile candidate bar, and native OS keyboard
+ * heights in `--app-ime-kb` and `--app-ime-cand` so the shell and editor toolbar
+ * shrink cleanly into the visible viewport above the keyboard.
+ */
 export function trackImeKeyboard() {
   const root = document.documentElement;
   let observer = null;
   let watched = null;
+  let rafId = 0;
 
-  const apply = (el) => {
-    const height = el?.offsetHeight || 0;
-    root.style.setProperty('--app-ime-kb', `${height}px`);
-    document.body.classList.toggle('mgl-ime-mobile-open', height > 0);
-    syncMobileCandidateBars();
+  const computeAndApply = () => {
+    const kbEl = (watched && (watched.hasAttribute('visible') || watched.visible))
+      ? watched
+      : document.querySelector('mgl-keyboard[visible]');
+    const virtualKbH = kbEl ? measureOverlayHeight(kbEl) : 0;
+    const candH = virtualKbH > 0 ? measureCandidatesHeight() : 0;
+
+    // Detect native OS keyboard on mobile (e.g. when IME mode is 'system')
+    const fullH = window.innerHeight || 0;
+    const vvH = window.visualViewport?.height || fullH;
+    const vkApiH = navigator.virtualKeyboard?.boundingRect?.height || 0;
+    const visibleH = vkApiH > 0 ? Math.min(vvH, fullH - vkApiH) : vvH;
+    const mnVhRaw = parseFloat(getComputedStyle(root).getPropertyValue('--mn-vh'));
+    const appVh = Number.isFinite(mnVhRaw) && mnVhRaw > 0 ? mnVhRaw : fullH;
+
+    // Only subtract the portion of OS keyboard not already subtracted from --mn-vh
+    const osKbOpen = preferVirtualIme() && (fullH - visibleH) > 120 && isEditable(document.activeElement);
+    const osOverlap = osKbOpen ? Math.max(0, Math.round(appVh - visibleH)) : 0;
+
+    const effectiveKbH = virtualKbH > 0 ? virtualKbH : osOverlap;
+    const isMobileOpen = virtualKbH > 0 || osKbOpen;
+
+    root.style.setProperty('--app-ime-kb', `${effectiveKbH}px`);
+    root.style.setProperty('--app-ime-cand', `${candH}px`);
+    document.body.classList.toggle('mgl-ime-mobile-open', isMobileOpen);
   };
+
+  const scheduleApply = () => {
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      computeAndApply();
+    });
+  };
+
+  refreshKeyboardMetrics = scheduleApply;
+
   const watch = (el) => {
     observer?.disconnect();
     watched = el || null;
-    if (!el) {
-      apply(null);
-      return;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(scheduleApply);
+      observer.observe(el);
+      // Also observe inner fixed panel inside shadowRoot when host height is 0
+      if (el.shadowRoot) {
+        for (const child of el.shadowRoot.children) {
+          if (child.tagName !== 'STYLE') observer.observe(child);
+        }
+      }
     }
-    observer = new ResizeObserver(() => apply(el));
-    observer.observe(el);
-    apply(el);
+    computeAndApply();
+    scheduleApply();
   };
 
   document.addEventListener('mgl-ime-keyboard-show', (e) => {
@@ -318,12 +390,43 @@ export function trackImeKeyboard() {
       return;
     }
     watch(e.target);
+    syncMobileCandidateBars();
   });
+
   document.addEventListener('mgl-ime-keyboard-hide', (e) => {
     const visible = document.querySelector('mgl-keyboard[visible]');
     if (visible && visible !== e.target) watch(visible);
     else if (watched === e.target || !visible) watch(null);
   });
+
+  window.visualViewport?.addEventListener('resize', scheduleApply);
+  navigator.virtualKeyboard?.addEventListener?.('geometrychange', scheduleApply);
+  document.addEventListener('focusin', scheduleApply);
+  document.addEventListener('focusout', scheduleApply);
+}
+
+/** Re-measure keyboard metrics whenever a mobile candidate bar shows/hides/resizes. */
+function observeCandidatesBar(ime) {
+  const el = ime.candidatesEl;
+  if (!el || !preferVirtualIme()) return () => {};
+  const mo = typeof MutationObserver !== 'undefined'
+    ? new MutationObserver(() => refreshKeyboardMetrics())
+    : null;
+  mo?.observe(el, { attributes: true, attributeFilter: ['visible', 'style', 'class'] });
+
+  const ro = typeof ResizeObserver !== 'undefined'
+    ? new ResizeObserver(() => refreshKeyboardMetrics())
+    : null;
+  ro?.observe(el);
+  if (el.shadowRoot) {
+    for (const child of el.shadowRoot.children) {
+      if (child.tagName !== 'STYLE') ro?.observe(child);
+    }
+  }
+  return () => {
+    mo?.disconnect();
+    ro?.disconnect();
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -347,10 +450,12 @@ function createIme(options, { keepSelector } = {}) {
     suppressSystemKeyboard(ime.targetEl);
   }
   const detachKeyboard = attachVirtualKeyboard(ime, { keepSelector });
+  const unobserveCand = observeCandidatesBar(ime);
   register(ime);
   return {
     ime,
     destroy() {
+      unobserveCand();
       detachKeyboard();
       instances.delete(ime);
       ime.destroy();
@@ -371,7 +476,8 @@ export function attachFieldIme(el, { keepSelector } = {}) {
 export function attachEditorIme(host, editor, { keepSelector } = {}) {
   const root = () => host.querySelector('.editor-content') || host;
   const adapter = buildEditorAdapter(root, editor);
-  const handle = createIme({ target: root(), adapter }, { keepSelector });
+  const mergedKeep = keepSelector ? `${keepSelector}, .toolbar` : '.toolbar';
+  const handle = createIme({ target: root(), adapter }, { keepSelector: mergedKeep });
   const { ime } = handle;
 
   const syncKbAttr = (target) => {

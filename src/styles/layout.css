@@ -2,7 +2,9 @@
    pages flip their own reading surface to vertical-lr. */
 
 .app-shell.mn-shell {
-  height: calc(var(--app-vh) - var(--app-ime-kb));
+  height: calc(var(--app-vh, 100dvh) - var(--app-ime-kb, 0px));
+  min-height: 0;
+  max-height: calc(var(--app-vh, 100dvh) - var(--app-ime-kb, 0px));
   background: transparent;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
@@ -292,4 +294,20 @@ body.mgl-ime-mobile-open .app-shell.is-drawer-chrome .app-drawer-backdrop {
 .app-shell.is-drawer-chrome .note-view__head {
   padding-inline-start: calc(0.75rem + env(safe-area-inset-top, 0px));
   padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+}
+
+/* Hide navigation rail on mobile/tablet whenever virtual keyboard is open */
+body.mgl-ime-mobile-open .app-rail.mn-rail {
+  position: fixed;
+  top: 0;
+  bottom: var(--app-ime-kb, 0px);
+  left: 0;
+  flex: 0 0 0;
+  transform: translateX(-104%);
+  pointer-events: none;
+}
+
+body.mgl-ime-mobile-open .app-drawer-backdrop {
+  opacity: 0;
+  pointer-events: none;
 }

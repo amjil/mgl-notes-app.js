@@ -15,7 +15,8 @@ import { isConflictTitle, t } from '../i18n.js';
 import { confirmDialog } from '../ui/confirm.js';
 import { createBacklinksPanel } from '../ui/backlinks.js';
 import { toast } from '../ui/toast.js';
-import { debounce, h } from '../util.js';
+import { isQuotaError } from '../db/idb.js';
+import { debounce, h, trapFocus } from '../util.js';
 import { mountNoteView } from './note-view.js';
 
 const TITLE_DEBOUNCE_MS = 600;
@@ -56,7 +57,19 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
 
     // 构建竖排选择弹窗
     return new Promise((resolve) => {
-      const close = (val) => { root.remove(); resolve(val); };
+      let releaseTrap = () => {};
+      const onKey = (e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        close(undefined);
+      };
+      const close = (val) => {
+        window.removeEventListener('keydown', onKey, true);
+        releaseTrap();
+        root.remove();
+        resolve(val);
+      };
       const listEl = h('div', { class: 'cmd-palette__list', role: 'listbox' },
         h('button', {
           type: 'button',
@@ -77,6 +90,9 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         onclick: (e) => { if (e.target === root) close(undefined); },
       }, panel);
       document.body.append(root);
+      window.addEventListener('keydown', onKey, true);
+      releaseTrap = trapFocus(panel);
+      (listEl.querySelector('.is-active') || listEl.querySelector('button'))?.focus();
     });
   }
 
@@ -125,8 +141,15 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
   }
 
   const saveTitle = async () => {
-    await updateDocumentTitle(id, input.value.trim());
-    backlinks.setTitle(input.value.trim());
+    const title = input.value.trim();
+    try {
+      await updateDocumentTitle(id, title);
+    } catch (e) {
+      console.error('[editor] title save failed', e);
+      toast(isQuotaError(e) ? t('storageFull') : t('saveFailed'), { kind: 'error', ms: 5000 });
+      return;
+    }
+    backlinks.setTitle(title);
   };
   const saveSoon = debounce(saveTitle, TITLE_DEBOUNCE_MS);
   input.addEventListener('input', saveSoon);

@@ -308,6 +308,11 @@
   padding: 1rem 0.65rem;
   text-decoration: none;
   color: inherit;
+  /* Strip native button chrome when rendered as <button> in select mode */
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
 }
 
 .doc-card__title {
@@ -1127,7 +1132,7 @@ mark.search-mark {
   z-index: var(--z-menu);
   top: 0;
   right: 0;
-  bottom: var(--app-ime-kb);
+  bottom: calc(var(--app-ime-kb) + var(--app-ime-cand));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -1411,6 +1416,12 @@ mark.search-mark {
   font-size: 13px;
   letter-spacing: 0.05em;
   color: var(--app-muted);
+  /* Keep YYYY-MM-DD and review counters (0 / 0) un-squished even when carrying .mn-upright */
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: sideways;
+  text-combine-upright: none;
+  -webkit-text-combine: none;
+  white-space: nowrap;
 }
 
 .cal-picker {
@@ -1794,14 +1805,6 @@ mark.search-mark {
   box-sizing: border-box;
 }
 
-/* Strip native button chrome when .doc-card__open renders as <button> in select mode */
-.doc-card__open {
-  border: 0;
-  background: transparent;
-  text-align: start;
-  cursor: pointer;
-}
-
 /* Tighten gap between checkbox and text inside task cards */
 .task-card .doc-card__open {
   padding-inline-start: 0.4rem;
@@ -1814,12 +1817,8 @@ mark.search-mark {
   flex-shrink: 0;
 }
 
-/* Keep YYYY-MM-DD and review counters (0 / 0) un-squished even when carrying .mn-upright */
-.note-date {
-  writing-mode: vertical-lr;
-  -webkit-writing-mode: vertical-lr;
-  text-orientation: sideways;
-  text-combine-upright: none;
-  -webkit-text-combine: none;
-  white-space: nowrap;
+/* Hide the left note header bar while mobile keyboard is open for body editing;
+   keep it visible when editing the title inside the header or searching on list pages. */
+body.mgl-ime-mobile-open .note-view:has(.note-view__editor):not(:has(.note-view__head:focus-within)) > .note-view__head {
+  display: none;
 }
