@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Document } from 'flexsearch';
-import { encoder, matchRanges, snippetAround, snippetFor, terms } from '../src/search/text.js';
+import { encoder, matchRanges, orderedBlocks, snippetAround, snippetFor, terms } from '../src/search/text.js';
 
 const NNBSP = '\u202F';
 const MVS = '\u180E';
@@ -60,4 +60,17 @@ test('matchRanges finds folded Latin and Mongolian hits', () => {
   const ranges = matchRanges(text, 'ᠪᠠᠶᠢᠨᠠ');
   assert.equal(ranges.length, 1);
   assert.equal(text.slice(ranges[0].start, ranges[0].end), text);
+});
+
+test('orderedBlocks promotes orphans and recovers cycles without losing text', () => {
+  const blocks = [
+    { id: 'orphan', parent_id: 'deleted-parent', order_index: 1000, text: 'orphan' },
+    { id: 'a', parent_id: 'b', order_index: 2000, text: 'cycle-a' },
+    { id: 'b', parent_id: 'a', order_index: 3000, text: 'cycle-b' },
+  ];
+  const ids = orderedBlocks(blocks).map((b) => b.id);
+  assert.equal(ids.length, 3);
+  assert.ok(ids.includes('orphan'));
+  assert.ok(ids.includes('a'));
+  assert.ok(ids.includes('b'));
 });

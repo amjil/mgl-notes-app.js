@@ -413,7 +413,7 @@
   height: auto;
   min-height: 0;
   block-size: 2.85rem;
-  inline-size: clamp(8rem, calc(var(--app-vh) - var(--app-ime-kb) - 12rem), 22rem);
+  inline-size: clamp(8rem, calc(var(--app-vh) - var(--app-ime-kb) - var(--app-ime-cand, 0px) - 12rem), 22rem);
   padding: 0.55rem;
   border: 1px solid var(--app-line);
   border-radius: 0.7rem;
@@ -458,7 +458,7 @@
 }
 
 .page-head__search-input.search-input.mn-input {
-  inline-size: clamp(7rem, calc(var(--app-vh) - var(--app-ime-kb) - 14rem), 18rem);
+  inline-size: clamp(7rem, calc(var(--app-vh) - var(--app-ime-kb) - var(--app-ime-cand, 0px) - 14rem), 18rem);
   block-size: 2.5rem;
 }
 
@@ -565,9 +565,9 @@ mark.search-mark {
 }
 
 .task-card__open.search-card__open {
-  flex: 0 1 auto;
-  align-items: center;
-  justify-content: center;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 0.55rem;
 }
 
@@ -1395,7 +1395,7 @@ mark.search-mark {
   height: auto;
   min-height: 0;
   padding: 0.5rem 0.4rem;
-  inline-size: clamp(8rem, calc(var(--app-vh) - var(--app-ime-kb) - 14rem), 26rem);
+  inline-size: clamp(8rem, calc(var(--app-vh) - var(--app-ime-kb) - var(--app-ime-cand, 0px) - 14rem), 26rem);
   block-size: 3rem;
   font-size: 20px;
   font-weight: 600;

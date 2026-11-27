@@ -173,7 +173,9 @@ async function pullNow() {
   }
 
   if (total.applied || total.renames.length || total.skipped.length) {
-    if (total.documentsChanged || total.renames.length) emit('documents-changed');
+    if (total.documentsChanged || total.renames.length) {
+      emit('documents-changed', total.documentIds.size ? { documentIds: total.documentIds } : {});
+    }
     if (total.documentIds.size) emit('blocks-changed', { documentIds: total.documentIds });
     await runHooks(hooks.afterRemote, total);
   }
@@ -216,8 +218,9 @@ async function pushNow() {
       await runHooks(hooks.beforePull);
       const notices = await applyTitleRenames(renames);
       if (notices.length) {
-        emit('documents-changed');
-        await runHooks(hooks.afterRemote, { documentIds: new Set(renames.map((r) => r.entity_id)), renames: notices });
+        const renamedIds = new Set(renames.map((r) => r.entity_id).filter(Boolean));
+        emit('documents-changed', renamedIds.size ? { documentIds: renamedIds } : {});
+        await runHooks(hooks.afterRemote, { documentIds: renamedIds, renames: notices });
         toastRenames(notices);
       }
     }

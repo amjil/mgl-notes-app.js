@@ -193,7 +193,7 @@ export function mountDocuments(container, { query = {}, name } = {}) {
 
   const sentinel = h('div', {
     class: 'doc-list__sentinel',
-    style: 'inline-size: 1px; block-size: 24px; flex: 0 0 auto;',
+    style: 'inline-size: 100%; block-size: 1px; flex: 0 0 auto;',
   });
 
   container.replaceChildren(h('div', { class: 'note-view' }, head, scroller), batchBar);
