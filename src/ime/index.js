@@ -333,15 +333,22 @@ function measureOverlayHeight(el) {
   return Math.ceil(height);
 }
 
-function measureCandidatesHeight() {
-  if (!preferVirtualIme()) return 0;
-  let maxH = 0;
+function measureCandidatesAllowance(virtualKbH) {
+  if (!preferVirtualIme() || virtualKbH <= 0) return 0;
+  const fullH = window.innerHeight || 0;
+  let maxAllowance = 0;
   document.querySelectorAll('mgl-candidates').forEach((el) => {
     if (!el.visible && !el.hasAttribute('visible')) return;
+    const rect = el.getBoundingClientRect?.();
     const h = measureOverlayHeight(el);
-    if (h > maxH) maxH = h;
+    if (h <= 0) return;
+    // Measure actual clearance above the virtual keyboard (includes the 8px gap)
+    const allowance = (rect && rect.height > 0 && fullH > 0)
+      ? Math.max(h, Math.ceil(fullH - rect.top - virtualKbH))
+      : h + 8;
+    if (allowance > maxAllowance) maxAllowance = allowance;
   });
-  return maxH;
+  return maxAllowance;
 }
 
 /** Keep every mobile instance's candidate bar above the virtual keyboard. */
@@ -360,6 +367,9 @@ export function syncMobileCandidateBars() {
  * shrink cleanly into the visible viewport above the keyboard.
  */
 export function trackImeKeyboard() {
+  if (preferVirtualIme() && navigator.virtualKeyboard && 'overlaysContent' in navigator.virtualKeyboard) {
+    try { navigator.virtualKeyboard.overlaysContent = true; } catch { /* ignore */ }
+  }
   const root = document.documentElement;
   let observer = null;
   let watched = null;
@@ -370,7 +380,7 @@ export function trackImeKeyboard() {
       ? watched
       : document.querySelector('mgl-keyboard[visible]');
     const virtualKbH = kbEl ? measureOverlayHeight(kbEl) : 0;
-    const candH = virtualKbH > 0 ? measureCandidatesHeight() : 0;
+    const candH = measureCandidatesAllowance(virtualKbH);
 
     // Detect native OS keyboard on mobile (e.g. when IME mode is 'system')
     const fullH = window.innerHeight || 0;
@@ -514,7 +524,23 @@ export function attachEditorIme(host, editor, { keepSelector } = {}) {
   const root = () => host.querySelector('.editor-content') || host;
   const adapter = buildEditorAdapter(root, editor);
   const mergedKeep = keepSelector ? `${keepSelector}, .toolbar` : '.toolbar';
-  const handle = createIme({ target: root(), adapter }, { keepSelector: mergedKeep });
+  const handle = createIme(
+    {
+      target: root(),
+      adapter,
+      shouldHandle: (ev, activeEl) => {
+        if (activeEl?.closest?.('.mgl-code-block')) return false;
+        // Let wiki autocomplete handle navigation/accept keys when no IME composition is active
+        if (ev?.type === 'keydown' && document.querySelector('.wiki-ac') && !isImeBusy()) {
+          if (['Enter', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) {
+            return false;
+          }
+        }
+        return true;
+      },
+    },
+    { keepSelector: mergedKeep },
+  );
   const { ime } = handle;
 
   const syncKbAttr = (target) => {
@@ -723,6 +749,10 @@ function buildEditorAdapter(getRoot, editor) {
     },
     replaceSelection: (text) => {
       focusPart(activeEditable(getRoot()));
+      if (!text) {
+        document.execCommand('delete');
+        return;
+      }
       document.execCommand('insertText', false, text);
     },
     getCaretRect: () => {

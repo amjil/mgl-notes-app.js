@@ -134,7 +134,7 @@ export function mountReview(container) {
     }, ...options);
 
     deckSelectHost.replaceChildren(select);
-    selectApi = enhanceSelect(select);
+    selectApi = enhanceSelect(select, { portal: true });
   }
 
   function rebuildQueue() {
