@@ -309,6 +309,8 @@ function renderGrid(grid, { cols, rows, cells, colWidths, rowHeights }, notify) 
       cell.setAttribute('contenteditable', 'true');
       cell.spellcheck = false;
       cell.dataset.key = cellKey(c, r);
+      cell.dataset.mglEditable = 'true';
+      cell.dataset.mglPaste = 'plain-br';
       cell.textContent = cells[cellKey(c, r)] || '';
 
       const colHandle = document.createElement('span');
@@ -351,10 +353,10 @@ export function createTablePlugin() {
       bar.className = 'mgl-table-bar';
       bar.contentEditable = 'false';
       bar.innerHTML = [
-        '<button type="button" data-table="add-col">+ Col</button>',
-        '<button type="button" data-table="del-col">− Col</button>',
-        '<button type="button" data-table="add-row">+ Row</button>',
-        '<button type="button" data-table="del-row">− Row</button>',
+        '<button type="button" data-table="add-col" data-mgl-control>+ Col</button>',
+        '<button type="button" data-table="del-col" data-mgl-control>− Col</button>',
+        '<button type="button" data-table="add-row" data-mgl-control>+ Row</button>',
+        '<button type="button" data-table="del-row" data-mgl-control>− Row</button>',
       ].join('');
 
       const grid = document.createElement('div');

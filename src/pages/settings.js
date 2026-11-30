@@ -82,7 +82,7 @@ export function mountSettings(container) {
   templateInput.value = dailyTemplate();
 
   const storageStatusEl = h('span', { class: 'settings__hint settings__hint--latin' }, '…');
-  const pendingStatusEl = h('span', { class: 'settings__hint settings__hint--latin' }, '…');
+  const pendingStatusEl = h('span', { class: 'settings__hint' }, '…');
 
   async function refreshDiagnostics() {
     try {
@@ -133,7 +133,7 @@ export function mountSettings(container) {
         backupBtn.disabled = false;
       }
     },
-  }, t('exportText'));
+  }, t('exportAll'));
 
   const restoreBackupBtn = h('button', {
     type: 'button',
@@ -169,7 +169,7 @@ export function mountSettings(container) {
       setLocale(langSelect.value);
       toast(t('settingsSaved'));
     },
-  }, t('confirm'));
+  }, t('settingsSave'));
 
   const row = (label, control, hint = null, tag = 'label') => h(tag, { class: 'settings__row' },
     h('span', { class: 'settings__label' }, label),
@@ -189,10 +189,10 @@ export function mountSettings(container) {
         row(t('fontSize'), fontSelect),
         row(t('imeDefault'), imeSelect),
         row(t('theme'), themeSelect),
-        row(t('dailyTemplate'), templateInput, t('dailyTemplateHint')),
+        row(t('dailyTemplate'), templateInput),
         row(t('storageUsage'), h('div', { class: 'settings__control' }, storageStatusEl, pendingStatusEl), null, 'div'),
         row(t('installApp'), installBtn),
-        row(`${t('exportText')} / ${t('import')}`, h('div', { class: 'page-head__group' }, backupBtn, restoreBackupBtn), null, 'div'),
+        row(`${t('exportAll')} / ${t('import')}`, h('div', { class: 'page-head__group' }, backupBtn, restoreBackupBtn), null, 'div'),
         h('div', { class: 'settings__actions' }, saveBtn))));
 
   container.replaceChildren(h('div', { class: 'note-view' }, head, body));

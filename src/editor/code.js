@@ -103,6 +103,7 @@ export function createCodeBlockPlugin() {
       pre.className = 'mgl-code-block__pre';
       pre.contentEditable = 'true';
       pre.spellcheck = false;
+      pre.dataset.mglEditable = 'true';
       pre.setAttribute('inputmode', 'text');
       pre.textContent = text || data?.code || '';
 

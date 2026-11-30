@@ -305,6 +305,8 @@ export function createFlashcardPlugin() {
         field.className = `mgl-flashcard__field mgl-cell ${cls}`;
         field.contentEditable = 'true';
         field.spellcheck = false;
+        field.dataset.mglEditable = 'true';
+        field.dataset.mglPaste = 'plain-br';
         field.dataset.placeholder = placeholder;
         field.textContent = value;
 
@@ -344,6 +346,7 @@ export function createFlashcardPlugin() {
         btn.title = title;
         btn.setAttribute('aria-label', title);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.setAttribute('data-mgl-control', '');
         btn.textContent = glyph;
         // Keep the caret/selection inside the editor when tapping toolbar buttons.
         btn.addEventListener('mousedown', (e) => e.preventDefault());
