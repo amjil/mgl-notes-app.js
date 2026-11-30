@@ -8,7 +8,7 @@ import { t } from '../i18n.js';
 import { setTheme, theme } from '../prefs.js';
 import { navigate } from '../router.js';
 import { syncNow } from '../sync/sync.js';
-import { attachFieldIme, toggleImeMode } from '../ime/index.js';
+import { attachFieldIme, dismissActiveComposition, toggleImeMode } from '../ime/index.js';
 import { createDocument, listDocuments } from '../services/notes.js';
 import { pickAndImportDocument } from '../services/export.js';
 import { searchNotes } from '../search/index.js';
@@ -143,10 +143,10 @@ function closePalette() {
   host = null;
 }
 
-function imeBusy() {
+function imeComposing() {
   const s = fieldIme?.ime?.getState?.();
   if (!s) return false;
-  return Boolean(s.composition || (s.candidates?.length ?? 0) > 0);
+  return Boolean(s.composition || s.composing);
 }
 
 function docItem(doc, { hint = '' } = {}) {
@@ -249,7 +249,7 @@ export function openCommandPalette() {
       return;
     }
     // Let the IME own navigation / commit while composing.
-    if (imeBusy()) return;
+    if (e.defaultPrevented || imeComposing()) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
       active = Math.min(filtered.length - 1, active + 1);
@@ -260,6 +260,7 @@ export function openCommandPalette() {
       render();
     } else if (e.key === 'Enter') {
       e.preventDefault();
+      dismissActiveComposition();
       if (filtered[active]) void run(filtered[active]);
     }
   });

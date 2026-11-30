@@ -138,7 +138,7 @@ export function setMeta(key, value) {
   return put('meta', { key, value });
 }
 
-/** 判断异常是否由浏览器磁盘/存储配额耗尽引起 */
+/** True when the error is a browser disk or storage quota failure. */
 export function isQuotaError(err) {
   if (!err) return false;
   const name = String(err.name || '');
@@ -152,7 +152,7 @@ export function isQuotaError(err) {
   );
 }
 
-/** 向浏览器申请持久化存储权限，防止移动端系统在空间不足时自动清理笔记库 */
+/** Ask the browser for persistent storage so a low-space mobile OS does not evict the note library. */
 export async function requestPersistentStorage() {
   try {
     if (navigator.storage?.persist) {
@@ -164,7 +164,7 @@ export async function requestPersistentStorage() {
   }
 }
 
-/** 检查当前站点存储配额使用率，返回 { usage, quota, ratio, nearLimit } */
+/** Estimate this origin's storage use. Returns { usage, quota, ratio, nearLimit }. */
 export async function estimateStorageUsage() {
   try {
     if (!navigator.storage?.estimate) return null;
@@ -174,7 +174,7 @@ export async function estimateStorageUsage() {
       usage,
       quota,
       ratio,
-      // 使用率超过 90% 或剩余空间不足 15MB 时视为濒临上限
+      // Near the limit at 90% used, or when less than 15MB remains.
       nearLimit: quota > 0 && (ratio >= 0.9 || (quota - usage) < 15 * 1024 * 1024),
     };
   } catch {

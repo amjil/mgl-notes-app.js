@@ -87,9 +87,9 @@ export function h(tag, attrs = {}, ...children) {
 }
 
 /**
- * 规范化传统蒙古文文本：
- * 1. 合并连续重复的自由变体选择符 FVS1..FVS3 (\u180B-\u180D) 与 MVS (\u180E)
- * 2. 将蒙古文词尾格助词前误用的普通空格 + MVS 修正为标准结构
+ * Normalize traditional Mongolian text:
+ * 1. Collapse runs of repeated FVS1..FVS3 (\u180B-\u180D) and MVS (\u180E)
+ * 2. Drop a stray MVS that was placed after a plain space before a case suffix
  */
 export function normalizeMongolianText(text) {
   if (!text) return '';
@@ -99,7 +99,7 @@ export function normalizeMongolianText(text) {
 }
 
 /**
- * 为模态弹窗绑定 Tab / Shift+Tab 焦点陷阱（Focus Trap），返回解绑函数。
+ * Trap Tab / Shift+Tab inside a modal and return the unbind function.
  */
 export function trapFocus(container) {
   const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';

@@ -9,7 +9,7 @@ import {
   updateDocumentTitle,
 } from '../services/notes.js';
 import { exportDocument, pickAndImportDocument, shareDocument } from '../services/export.js';
-import { attachFieldIme, commitPending } from '../ime/index.js';
+import { attachFieldIme, commitPending, dismissActiveComposition } from '../ime/index.js';
 import { on } from '../events.js';
 import { navigate } from '../router.js';
 import { isConflictTitle, t } from '../i18n.js';
@@ -401,13 +401,14 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
   editorHost?.addEventListener('input', onEditorInput);
 
   titleIme = attachFieldIme(input, { keepSelector: '.note-view__head' });
-  const titleImeBusy = () => {
+  const titleImeComposing = () => {
     const s = titleIme?.ime?.getState?.();
-    return Boolean(s && (s.composition || (s.candidates?.length ?? 0) > 0));
+    return Boolean(s && (s.composition || s.composing));
   };
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing && !titleImeBusy()) {
+    if (e.key === 'Enter' && !e.defaultPrevented && !e.isComposing && !titleImeComposing()) {
       e.preventDefault();
+      dismissActiveComposition();
       dismissSubdocIndex = true;
       subdocIndexEl.hidden = true;
       view.session.focus();

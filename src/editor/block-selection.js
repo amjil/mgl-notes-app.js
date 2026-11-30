@@ -43,7 +43,7 @@ export function attachBlockSelection(host, editor, {
 
   function topLevelOrSiblingWrappers(startWrapper, endWrapper) {
     if (!startWrapper || !endWrapper) return [];
-    // 若两个块在同一个父容器下，取同级区间；否则提升到顶级块容器取区间
+    // Same parent: take the sibling range. Otherwise lift both to the top-level container.
     const container = host.querySelector('.editor-content') || host;
     const sameParent = startWrapper.parentElement === endWrapper.parentElement
       && startWrapper.parentElement;
@@ -81,7 +81,7 @@ export function attachBlockSelection(host, editor, {
   }
 
   // -------------------------------------------------------------------------
-  // 批量操作实现：复制 / 删除 / 转换块类型
+  // Batch actions: copy / delete / convert block type
   // -------------------------------------------------------------------------
 
   function readMultilineText(el) {
@@ -147,7 +147,7 @@ export function attachBlockSelection(host, editor, {
 
     toRemove.forEach((w) => w.remove());
 
-    // 若删空了整个编辑器，保底插入一个空段落
+    // If the editor is now empty, keep a single blank paragraph.
     const container = host.querySelector('.editor-content');
     if (container && !container.querySelector('.block-wrapper')) {
       editor.setBlocks([{ type: 'paragraph', text: '' }]);
@@ -160,7 +160,7 @@ export function attachBlockSelection(host, editor, {
 
   function convertSelectedBlocks(targetType) {
     if (isReadOnly() || !selectedWrappers.length) return;
-    // 读取当前树，批量修改选中 blockId 的类型并重新回写
+    // Read the current tree, retarget the selected block ids, and write it back.
     const selectedIds = new Set(selectedWrappers.map((w) => w.dataset.blockId).filter(Boolean));
     if (!selectedIds.size) return;
 
@@ -181,14 +181,14 @@ export function attachBlockSelection(host, editor, {
     editor.setBlocks(nextTree);
     onMutate();
 
-    // 重新高亮转换后的块
+    // Re-highlight the converted blocks.
     const restored = Array.from(host.querySelectorAll('.block-wrapper'))
       .filter((w) => selectedIds.has(w.dataset.blockId));
     applySelection(restored);
   }
 
   // -------------------------------------------------------------------------
-  // 浮动批量操作工具栏
+  // Floating batch-action toolbar
   // -------------------------------------------------------------------------
 
   function hideBar() {
@@ -255,7 +255,7 @@ export function attachBlockSelection(host, editor, {
   }
 
   // -------------------------------------------------------------------------
-  // 交互监听：Shift+点击、跨块鼠标拖拽、⌘+A 二段全选、快捷键删除/复制
+  // Pointer and keyboard: Shift+click, cross-block drag, two-stage ⌘/Ctrl+A, delete/copy
   // -------------------------------------------------------------------------
 
   const onPointerDown = (e) => {
@@ -268,7 +268,7 @@ export function attachBlockSelection(host, editor, {
       return;
     }
 
-    // Shift + 点击：从上一个焦点块或锚点块扩展到当前点击块
+    // Shift+click: extend from the anchor (or focused) block to the clicked block.
     if (e.shiftKey) {
       const currentActive = anchorWrapper
         || document.activeElement?.closest?.('.block-wrapper');
@@ -291,7 +291,7 @@ export function attachBlockSelection(host, editor, {
     const overWrapper = target?.closest?.('.block-wrapper');
     if (!overWrapper || !host.contains(overWrapper)) return;
 
-    // 一旦指针跨出了起始块，立刻切换为多块框选模式
+    // Once the pointer leaves the start block, switch to a multi-block selection.
     if (overWrapper !== anchorWrapper) {
       applySelection(topLevelOrSiblingWrappers(anchorWrapper, overWrapper));
     } else if (selectedWrappers.length > 0) {
@@ -315,8 +315,21 @@ export function attachBlockSelection(host, editor, {
     });
   };
 
+  function isExternalInputActive() {
+    const active = document.activeElement;
+    if (!active || active === document.body) return false;
+    if (host.contains(active) || (bar && bar.contains(active))) return false;
+    return active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable;
+  }
+
+  const onDocPointerDown = (e) => {
+    if (!selectedWrappers.length) return;
+    if (host.contains(e.target) || (bar && bar.contains(e.target))) return;
+    clearSelection();
+  };
+
   const onKeyDown = (e) => {
-    if (isReadOnly()) return;
+    if (isReadOnly() || isExternalInputActive()) return;
 
     const cross = !selectedWrappers.length ? crossBlockNativeSelection() : null;
     if (cross && (e.key === 'Enter' || e.key === 'Backspace' || e.key === 'Delete')) {
@@ -328,7 +341,7 @@ export function attachBlockSelection(host, editor, {
 
     const mod = e.metaKey || e.ctrlKey;
 
-    // 1. ⌘/Ctrl + A 二段式全选：若当前块文本已全选或已有块选中，则全选所有顶级块
+    // 1. Two-stage ⌘/Ctrl+A: if the current block is already fully selected, or blocks are selected, select every top-level block.
     if (mod && e.key.toLowerCase() === 'a') {
       const container = host.querySelector('.editor-content');
       if (!container) return;
@@ -354,7 +367,7 @@ export function attachBlockSelection(host, editor, {
 
     if (!selectedWrappers.length) return;
 
-    // 2. 多块选中状态下的键盘交互
+    // 2. Keyboard handling while multiple blocks are selected.
     if (e.key === 'Escape') {
       e.preventDefault();
       clearSelection();
@@ -376,7 +389,7 @@ export function attachBlockSelection(host, editor, {
   };
 
   const onCopy = (e) => {
-    if (!selectedWrappers.length || !e.clipboardData) return;
+    if (!selectedWrappers.length || !e.clipboardData || isExternalInputActive()) return;
     const text = serializeSelectedText();
     e.clipboardData.setData('text/plain', text);
     e.preventDefault();
@@ -384,7 +397,7 @@ export function attachBlockSelection(host, editor, {
   };
 
   const onCut = (e) => {
-    if (isReadOnly() || !selectedWrappers.length || !e.clipboardData) return;
+    if (isReadOnly() || !selectedWrappers.length || !e.clipboardData || isExternalInputActive()) return;
     const text = serializeSelectedText();
     e.clipboardData.setData('text/plain', text);
     e.preventDefault();
@@ -392,6 +405,7 @@ export function attachBlockSelection(host, editor, {
   };
 
   host.addEventListener('pointerdown', onPointerDown);
+  document.addEventListener('pointerdown', onDocPointerDown, true);
   document.addEventListener('selectionchange', onSelectionChange);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp, true);
@@ -406,6 +420,7 @@ export function attachBlockSelection(host, editor, {
     destroy() {
       clearSelection();
       host.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('pointerdown', onDocPointerDown, true);
       document.removeEventListener('selectionchange', onSelectionChange);
       if (selChangeRaf) cancelAnimationFrame(selChangeRaf);
       window.removeEventListener('pointermove', onPointerMove);

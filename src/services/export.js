@@ -631,7 +631,12 @@ export async function importBackupFile(file) {
       if (!doc?.id) continue;
       const existing = await req(s.documents.get(doc.id));
       if (existing && !backupRowIsNewer(doc, existing)) continue;
-      const nextDoc = { ...existing, ...doc, deleted_at: null, updated_at: doc.updated_at || now };
+      const nextDoc = {
+        ...existing,
+        ...doc,
+        deleted_at: null,
+        updated_at: existing?.deleted_at ? now : (doc.updated_at || now),
+      };
       s.documents.put(nextDoc);
       importedDocIds.add(doc.id);
 
@@ -667,7 +672,12 @@ export async function importBackupFile(file) {
       if (!blk?.id || !blk?.document_id) continue;
       const existing = await req(s.blocks.get(blk.id));
       if (existing && !backupRowIsNewer(blk, existing)) continue;
-      const nextBlk = { ...existing, ...blk, deleted_at: null, updated_at: blk.updated_at || now };
+      const nextBlk = {
+        ...existing,
+        ...blk,
+        deleted_at: null,
+        updated_at: existing?.deleted_at ? now : (blk.updated_at || now),
+      };
       s.blocks.put(nextBlk);
       importedDocIds.add(blk.document_id);
 

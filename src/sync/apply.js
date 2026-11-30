@@ -134,7 +134,11 @@ async function dispatch(s, action, eid, p, createdAt, result) {
 
     switch (action) {
       case 'document_create': {
-        if (doc) return;
+        if (doc && !doc.deleted_at) return;
+        if (doc && !lwwOk(doc.updated_at, createdAt)) {
+          result.skipped.push({ kind: 'document', id: eid, action });
+          return;
+        }
         const title = p.title || '';
         if (title) await renameLocalTitleConflict(s, title, eid, result);
         s.documents.put({
@@ -144,7 +148,7 @@ async function dispatch(s, action, eid, p, createdAt, result) {
           parent_id: p.parent_id || null,
           icon: p.icon || null,
           cover: p.cover || null,
-          created_at: at,
+          created_at: doc?.created_at || at,
           updated_at: at,
           deleted_at: null,
         });

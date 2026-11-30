@@ -14,10 +14,10 @@ export const EDITABLE_TYPES = new Set([
   'flashcard', 'code',
 ]);
 
-// 仅 divider 与 image 完全无检索文本；table 与 bookmark 会将文本汇总写入 row.text 供全文搜索与双链索引使用
+// Only divider and image have no searchable text. Table and bookmark fold their text into row.text for full-text search and wikilink indexing.
 const ATOMIC_TEXTLESS = new Set(['divider', 'image']);
 
-// 闪卡的可选开关/文本字段：编辑器在关闭/清空时不输出，保存时需据此删除旧值
+// Optional flashcard fields. The editor omits them when off or empty, so save must drop the previous values.
 const FLASHCARD_OPTIONAL_KEYS = ['hint', 'bidirectional', 'suspended'];
 
 function toEditorType(dbType) {
@@ -94,7 +94,7 @@ export function rowsToTree(rows) {
 
   const tree = (childrenOf.get(null) || []).map(build).filter(Boolean);
 
-  // 兜底：若存在循环父子引用，破环并挂载回根级，防止块隐形丢失
+  // Break parent cycles and reattach the orphan at the root so the block is not dropped.
   rows.forEach((r) => {
     if (!visited.has(r.id)) {
       const recovered = build(r);
@@ -304,7 +304,7 @@ function nodeToRow(node, parentId, orderIndex, prev, doc = globalThis.document) 
     data = Object.keys(rest).length ? rest : null;
   }
 
-  // 持久化块折叠状态 (toggle 块或大纲折叠)
+  // Persist collapsed state (toggle blocks and outline folding).
   if (node.collapsed) {
     data = { ...(data || {}), collapsed: true };
   } else if (data && 'collapsed' in data) {

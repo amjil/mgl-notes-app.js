@@ -22,8 +22,8 @@ function escapeRegExp(s) {
 }
 
 /**
- * 将文本中的 [[oldTitle]] 替换为 [[newTitle]]，并同步平移 data_json 中的 content-spans 偏移量，
- * 防止块内原有的加粗/斜体/链接位置错乱。
+ * Replace [[oldTitle]] with [[newTitle]] and shift content-span offsets in data_json
+ * so existing bold, italic, and link ranges stay aligned.
  */
 export function replaceWikiLinkInBlock(block, oldTitle, newTitle) {
   const rawText = String(block.text || '');

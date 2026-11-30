@@ -111,6 +111,14 @@ export function createCodeBlockPlugin() {
         if (typeof notify === 'function') notify();
       });
 
+      pre.addEventListener('paste', (e) => {
+        const pasted = e.clipboardData?.getData('text/plain');
+        if (pasted == null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        document.execCommand('insertText', false, pasted.replace(/\r\n/g, '\n'));
+      });
+
       pre.addEventListener('keydown', (e) => {
         if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Tab') {

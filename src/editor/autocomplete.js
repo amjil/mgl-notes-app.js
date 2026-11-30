@@ -3,7 +3,7 @@
  */
 import { portal } from 'mgl-common-ui';
 import { caretOffset, editablePlainText, placeCaret, queryAtCaret } from './wiki.js';
-import { isImeBusy } from '../ime/index.js';
+import { dismissActiveComposition, isImeComposing } from '../ime/index.js';
 import { blockSuggestions, linkSuggestions, tagSuggestions } from '../services/links.js';
 
 export function attachAutocomplete(host) {
@@ -114,6 +114,7 @@ export function attachAutocomplete(host) {
     setRangeByOffsets(el, start, end);
     document.execCommand('insertText', false, insert);
     placeCaret(el, start + insert.length);
+    dismissActiveComposition();
     hide();
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
@@ -170,7 +171,7 @@ export function attachAutocomplete(host) {
   }
 
   function onKeyDown(e) {
-    if (!menu || isImeBusy()) return;
+    if (!menu || e.defaultPrevented || isImeComposing()) return;
     // Items are vertical columns laid out left→right; Left/Right match that axis.
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
       e.preventDefault();

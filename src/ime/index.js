@@ -183,7 +183,21 @@ export function isImeComposing() {
 
 /** Close any open candidate/next-word popup without mutating editor text. */
 export function dismissActiveComposition() {
-  instances.forEach((ime) => ime.core?.dismissComposition?.());
+  instances.forEach((ime) => {
+    if (typeof ime.core?.dismissComposition === 'function') {
+      ime.core.dismissComposition();
+    } else {
+      ime.core?.setState?.({
+        candidateVisible: false,
+        candidates: [],
+        composition: '',
+        composing: false,
+      });
+    }
+    ime.hideCandidates?.();
+    if (ime.candidatesEl) ime.candidatesEl.visible = false;
+  });
+  refreshKeyboardMetrics();
 }
 
 function register(ime) {
@@ -561,8 +575,8 @@ export function attachEditorIme(host, editor, { keepSelector } = {}) {
       adapter,
       shouldHandle: (ev, activeEl) => {
         if (activeEl?.closest?.('.mgl-code-block')) return false;
-        // Let wiki autocomplete handle navigation/accept keys when no IME composition is active
-        if (ev?.type === 'keydown' && document.querySelector('.wiki-ac') && !isImeBusy()) {
+        // Let wiki autocomplete handle navigation/accept keys when no phonetic composition is active
+        if (ev?.type === 'keydown' && document.querySelector('.wiki-ac') && !isImeComposing()) {
           if (['Enter', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) {
             return false;
           }
