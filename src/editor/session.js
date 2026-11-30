@@ -19,7 +19,13 @@ import { attachMarkdownShortcuts } from './markdown-shortcuts.js';
 import { attachSelectionToolbar } from './selection-toolbar.js';
 import { attachBlockSelection } from './block-selection.js';
 import { decorateHost, hydrateBlockRefTitles, WIKI_SEL } from './wiki.js';
-import { attachEditorIme, commitPending, dismissOwnedIme, isImeBusy } from '../ime/index.js';
+import {
+  attachEditorIme,
+  commitPending,
+  dismissActiveComposition,
+  dismissOwnedIme,
+  isImeComposing,
+} from '../ime/index.js';
 import { isQuotaError } from '../db/idb.js';
 import { onBeforePull } from '../sync/sync.js';
 import { emit, on } from '../events.js';
@@ -37,8 +43,9 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     mode: 'notes',
     showPrint: false,
     builtin: false,
-    isComposing: () => isImeBusy(),
+    isComposing: () => isImeComposing(),
     onHistoryApply: () => {
+      dismissActiveComposition();
       markDirty();
       scheduleDecorate();
       imeHandle.refresh();

@@ -4,7 +4,7 @@
  * Persists `col-widths` and `row-heights` arrays in `data_json.data`.
  */
 
-import { isImeBusy } from '../ime/index.js';
+import { dismissActiveComposition, isImeComposing } from '../ime/index.js';
 
 const DEFAULT_COL_W = 68;
 const DEFAULT_ROW_H = 160;
@@ -425,7 +425,7 @@ export function createTablePlugin() {
     attach(editorContent, { notify }) {
       const onKeyDown = (e) => {
         // Do not intercept IME composition confirmation
-        if (e.isComposing || e.keyCode === 229 || isImeBusy()) return;
+        if (e.isComposing || e.keyCode === 229 || isImeComposing()) return;
         const cell = e.target.closest?.('.mgl-cell');
         const tableEl = cell?.closest?.('.mgl-table');
         if (!cell || !tableEl || !editorContent.contains(tableEl)) return;
@@ -451,6 +451,7 @@ export function createTablePlugin() {
           const all = Array.from(tableEl.querySelectorAll('.mgl-cell'));
           const idx = all.indexOf(cell);
           const next = all[idx + (e.shiftKey ? -1 : 1)];
+          dismissActiveComposition();
           if (next) next.focus();
           return;
         }

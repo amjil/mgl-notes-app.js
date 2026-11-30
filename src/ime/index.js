@@ -121,7 +121,7 @@ function applyModeToInstance(ime, mode) {
     if (mobile) ime.setKeyboardMode('virtual');
     if (ime.keyboardMode === 'virtual') {
       suppressSystemKeyboard(target);
-      if (isTargetFocused(target)) {
+      if (isTargetFocused(target) && !document.activeElement?.closest?.('.mgl-code-block')) {
         owner = ime;
         ime.showKeyboard();
       } else {
@@ -168,6 +168,24 @@ export function isImeBusy() {
   return false;
 }
 
+/** True only while a built-in IME holds an active phonetic composition buffer. */
+export function isImeComposing() {
+  const a = document.activeElement;
+  for (const ime of instances) {
+    const target = ime.targetEl;
+    if (target && a && !(target === a || target.contains?.(a))) continue;
+    const state = ime.getState?.();
+    if (!state || !state.enabled) continue;
+    if (state.composition || state.composing) return true;
+  }
+  return false;
+}
+
+/** Close any open candidate/next-word popup without mutating editor text. */
+export function dismissActiveComposition() {
+  instances.forEach((ime) => ime.core?.dismissComposition?.());
+}
+
 function register(ime) {
   instances.add(ime);
   applyModeToInstance(ime, currentMode);
@@ -185,13 +203,19 @@ function register(ime) {
 function isEditable(el) {
   if (!(el instanceof HTMLElement)) return false;
   if (el.isContentEditable || el.getAttribute('contenteditable') === 'true') return true;
-  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA';
+  if (el.tagName === 'TEXTAREA') return true;
+  if (el.tagName === 'INPUT') {
+    return !['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'range', 'color'].includes(el.type);
+  }
+  return false;
 }
 
 export function suppressSystemKeyboard(root) {
   if (!root || currentMode === 'system') return;
   const apply = (el) => {
     if (!isEditable(el)) return;
+    // Keep native keyboard enabled inside horizontal code blocks
+    if (el.closest?.('.mgl-code-block')) return;
     el.setAttribute('inputmode', 'none');
     el.setAttribute('virtualkeyboardpolicy', 'manual');
   };
@@ -252,7 +276,14 @@ function attachVirtualKeyboard(ime, { keepSelector = '' } = {}) {
   if (ime.keyboardMode === 'virtual') ime.hideKeyboard();
   let claimedAt = 0;
 
-  const onTargetFocus = () => {
+  const onTargetFocus = (e) => {
+    const focusEl = e?.target instanceof HTMLElement ? e.target : document.activeElement;
+    if (focusEl?.closest?.('.mgl-code-block')) {
+      dismissVirtualIme(ime);
+      if (owner === ime) owner = null;
+      restoreNativeKeyboard(focusEl);
+      return;
+    }
     if (currentMode === 'system' || !ime.core?.state?.enabled) {
       dismissVirtualIme(ime);
       if (owner === ime) owner = null;
@@ -548,7 +579,13 @@ export function attachEditorIme(host, editor, { keepSelector } = {}) {
     else if (ime.keyboardMode === 'virtual') suppressSystemKeyboard(target);
   };
 
-  const onFocusIn = (e) => syncKbAttr(e.target);
+  const onFocusIn = (e) => {
+    if (e.target?.closest?.('.mgl-code-block')) {
+      restoreNativeKeyboard(e.target);
+      return;
+    }
+    syncKbAttr(e.target);
+  };
   root().addEventListener('focusin', onFocusIn);
 
   let scrollRaf = 0;

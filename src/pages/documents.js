@@ -61,6 +61,7 @@ export function mountDocuments(container, { query = {}, name } = {}) {
   const childLimits = new Map();
   let selecting = false;
   let docsCache = [];
+  let alive = true;
   let forestCache = [];
   let renderedRootCount = 0;
 
@@ -397,6 +398,12 @@ export function mountDocuments(container, { query = {}, name } = {}) {
   }
 
   function rerenderVisibleTree() {
+    if (!alive) return;
+    // Drop selections whose documents no longer exist (deleted / synced away).
+    const liveIds = new Set(docsCache.map((d) => d.id));
+    selected.forEach((id) => {
+      if (!liveIds.has(id)) selected.delete(id);
+    });
     syncBatchBar();
     if (!forestCache.length) {
       list.replaceChildren(h('p', { class: 'doc-list__empty' }, t('empty')));
@@ -412,13 +419,14 @@ export function mountDocuments(container, { query = {}, name } = {}) {
   }
 
   async function render() {
+    if (!alive) return;
     const q = searchInput.value.trim();
     const token = ++searchSeq;
 
     if (q) {
       batchBar.hidden = true;
       const hits = await searchNotes(q);
-      if (token !== searchSeq) return;
+      if (!alive || token !== searchSeq) return;
       const filteredHits = type ? hits.filter((d) => (d.type || 'normal') === type) : hits;
       if (!filteredHits.length) {
         list.replaceChildren(h('p', { class: 'doc-list__empty' }, t('noResults')));
@@ -428,8 +436,9 @@ export function mountDocuments(container, { query = {}, name } = {}) {
       return;
     }
 
-    docsCache = await listDocuments({ type: type || null });
-    if (token !== searchSeq) return;
+    const docs = await listDocuments({ type: type || null });
+    if (!alive || token !== searchSeq) return;
+    docsCache = docs;
     forestCache = buildDocumentForest(docsCache);
     renderedRootCount = Math.min(
       forestCache.length,
@@ -465,6 +474,7 @@ export function mountDocuments(container, { query = {}, name } = {}) {
 
   return {
     destroy() {
+      alive = false;
       io?.disconnect();
       off();
       document.removeEventListener('keydown', onKeyDown);

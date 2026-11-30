@@ -242,6 +242,10 @@ export function mountReview(container) {
       mutationSeq += 1;
       allCards = allCards.filter((c) => c.blockId !== card.blockId);
       queue = queue.filter((c, i) => i < index || c.blockId !== card.blockId);
+      for (let i = undoStack.length - 1; i >= 0; i -= 1) {
+        if (undoStack[i].card.blockId === card.blockId) undoStack.splice(i, 1);
+      }
+      syncUndoBtn();
       revealed = false;
       hintShown = false;
       toast(t('fcSuspended'));

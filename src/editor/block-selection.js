@@ -84,17 +84,27 @@ export function attachBlockSelection(host, editor, {
   // 批量操作实现：复制 / 删除 / 转换块类型
   // -------------------------------------------------------------------------
 
+  function readMultilineText(el) {
+    if (!el) return '';
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+    clone.querySelectorAll('div, p').forEach((node) => {
+      if (node.previousSibling) node.before('\n');
+    });
+    return clone.textContent.replace(/\u200b/g, '').replace(/\r\n/g, '\n');
+  }
+
   function serializeSelectedText() {
     return selectedWrappers.map((w) => {
       const type = w.dataset.blockType || 'paragraph';
       if (type === 'code') {
         const lang = (w.querySelector('.mgl-code-block__lang')?.value || '').trim();
-        const code = (w.querySelector('.mgl-code-block__pre')?.textContent || '').replace(/\u200b/g, '');
+        const code = readMultilineText(w.querySelector('.mgl-code-block__pre'));
         return `\`\`\`${lang}\n${code}\n\`\`\``;
       }
       if (type === 'flashcard') {
-        const front = (w.querySelector('.fc-front')?.textContent || '').replace(/\u200b/g, '').trim();
-        const back = (w.querySelector('.fc-back')?.textContent || '').replace(/\u200b/g, '').trim();
+        const front = readMultilineText(w.querySelector('.fc-front')).trim();
+        const back = readMultilineText(w.querySelector('.fc-back')).trim();
         return back ? `Q: ${front}\nA: ${back}` : `Q: ${front}`;
       }
       const content = w.querySelector(':scope > .block-content, :scope > .toggle-header > .toggle-title');

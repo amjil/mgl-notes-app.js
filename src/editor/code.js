@@ -2,6 +2,17 @@
  * Code block plugin — horizontal-tb monospace code editor inside the vertical-lr note flow.
  * Round-trips code text in `row.text` and `{ lang }` in `data_json.data`.
  */
+/** Preserve line breaks inserted via <br> or block wrappers inside contenteditable <pre>. */
+function readPreText(el) {
+  if (!el) return '';
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  clone.querySelectorAll('div, p').forEach((node) => {
+    if (node.previousSibling) node.before('\n');
+  });
+  return clone.textContent.replace(/\u200b/g, '').replace(/\r\n/g, '\n');
+}
+
 const CSS = `
 .mgl-editor-scope .mgl-code-block {
   writing-mode: horizontal-tb;
@@ -100,6 +111,7 @@ export function createCodeBlockPlugin() {
       });
 
       pre.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Tab') {
           e.preventDefault();
           e.stopPropagation();
@@ -107,7 +119,7 @@ export function createCodeBlockPlugin() {
         } else if (e.key === 'Enter') {
           e.preventDefault();
           e.stopPropagation();
-          document.execCommand('insertLineBreak');
+          document.execCommand('insertText', false, '\n');
         }
       });
 
@@ -117,7 +129,7 @@ export function createCodeBlockPlugin() {
     read(wrapper) {
       const box = wrapper.querySelector('.mgl-code-block');
       const lang = (box?.querySelector('.mgl-code-block__lang')?.value || '').trim();
-      const code = (box?.querySelector('.mgl-code-block__pre')?.textContent || '').replace(/\u200b/g, '');
+      const code = readPreText(box?.querySelector('.mgl-code-block__pre'));
       return {
         html: '',
         text: code,

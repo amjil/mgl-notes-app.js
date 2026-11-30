@@ -12,7 +12,7 @@
  */
 import { cardStage } from '../services/flashcards.js';
 import { t } from '../i18n.js';
-import { isImeBusy } from '../ime/index.js';
+import { dismissActiveComposition, isImeComposing } from '../ime/index.js';
 import { dateTitle } from '../util.js';
 
 const CSS = `
@@ -185,6 +185,7 @@ const CSS = `
   outline: none;
   border-radius: 0.4rem;
   line-height: 1.75;
+  white-space: pre-wrap;
   font-size: calc(18px * var(--app-font-scale, 1));
   overflow-x: auto;
   overflow-y: hidden;
@@ -239,7 +240,15 @@ function dueBadgeText(card) {
   return String(state.due).slice(5); // MM-DD
 }
 
-const clean = (el) => (el?.textContent || '').replace(/\u200b/g, '').trim();
+function clean(el) {
+  if (!el) return '';
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  clone.querySelectorAll('div, p').forEach((node) => {
+    if (node.previousSibling) node.before('\n');
+  });
+  return clone.textContent.replace(/\u200b/g, '').replace(/\r\n/g, '\n').trim();
+}
 
 export function createFlashcardPlugin() {
   return {
@@ -420,9 +429,9 @@ export function createFlashcardPlugin() {
         data,
       };
     },
-    attach(editorContent) {
-      editorContent.addEventListener('keydown', (e) => {
-        if (e.isComposing || e.keyCode === 229 || isImeBusy()) return;
+    attach(editorContent, { notify } = {}) {
+      const onKeyDown = (e) => {
+        if (e.isComposing || e.keyCode === 229 || isImeComposing()) return;
         const field = e.target.closest?.('.mgl-flashcard__field');
         const card = field?.closest?.('.mgl-flashcard');
         if (!field || !card || !editorContent.contains(card)) return;
@@ -442,16 +451,27 @@ export function createFlashcardPlugin() {
           }
           return;
         }
-        if (e.key !== 'Tab') return;
-        const fields = Array.from(card.querySelectorAll('.mgl-flashcard__field'))
-          .filter((el) => !el.closest('[hidden]'));
-        const idx = fields.indexOf(field);
-        const next = fields[idx + (e.shiftKey ? -1 : 1)];
-        if (!next) return;
-        e.preventDefault();
-        e.stopPropagation();
-        next.focus();
-      }, true);
+        if (e.key === 'Tab') {
+          const fields = Array.from(card.querySelectorAll('.mgl-flashcard__field'))
+            .filter((el) => !el.closest('[hidden]'));
+          const idx = fields.indexOf(field);
+          const next = fields[idx + (e.shiftKey ? -1 : 1)];
+          if (!next) return;
+          e.preventDefault();
+          e.stopPropagation();
+          dismissActiveComposition();
+          next.focus();
+          return;
+        }
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          document.execCommand('insertLineBreak');
+          if (typeof notify === 'function') notify();
+        }
+      };
+      editorContent.addEventListener('keydown', onKeyDown, true);
+      return () => editorContent.removeEventListener('keydown', onKeyDown, true);
     },
   };
 }

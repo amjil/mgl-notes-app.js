@@ -218,7 +218,7 @@ async function pushNow() {
       await runHooks(hooks.beforePull);
       const notices = await applyTitleRenames(renames);
       if (notices.length) {
-        const renamedIds = new Set(renames.map((r) => r.entity_id).filter(Boolean));
+        const renamedIds = new Set(renames.map((r) => r.entity_id || r['entity-id']).filter(Boolean));
         emit('documents-changed', renamedIds.size ? { documentIds: renamedIds } : {});
         await runHooks(hooks.afterRemote, { documentIds: renamedIds, renames: notices });
         toastRenames(notices);
