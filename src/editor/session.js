@@ -493,6 +493,7 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       blockSel.destroy();
       imeHandle.destroy();
       history.destroy();
+      editor.destroy?.();
       host.replaceChildren();
     },
   };

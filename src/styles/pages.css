@@ -748,7 +748,7 @@ mark.search-mark {
 .note-subdoc-index {
   position: absolute;
   /* sits flush against the left toolbar rail (no phantom top gap) */
-  inset: 0 0 0 calc(var(--editor-toolbar-w, 3.6rem) + 1px);
+  inset: 0 0 0 calc(var(--editor-toolbar-w, 2.4rem) + 1px);
   z-index: 5;
   writing-mode: vertical-lr;
   -webkit-writing-mode: vertical-lr;

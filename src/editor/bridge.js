@@ -41,6 +41,12 @@ export function decodeDataJson(raw) {
   }
 }
 
+function compareCellKeys(a, b) {
+  const [c1, r1] = String(a).split(',').map(Number);
+  const [c2, r2] = String(b).split(',').map(Number);
+  return c1 - c2 || r1 - r2;
+}
+
 function normalizeTableData(data) {
   if (!data || typeof data.cells !== 'object' || !data.cells) return data;
   const cells = {};
@@ -258,7 +264,7 @@ function nodeToRow(node, parentId, orderIndex, prev, doc = globalThis.document) 
   } else if (type === 'table') {
     const cells = node.data?.cells || {};
     text = Object.keys(cells)
-      .sort()
+      .sort(compareCellKeys)
       .map((k) => String(cells[k] || '').trim())
       .filter(Boolean)
       .join(' ');

@@ -80,6 +80,7 @@ const CSS = `
   font-family: var(--app-font-mongol, serif);
   font-size: calc(18px * var(--app-font-scale, 1));
   line-height: 1.65;
+  white-space: pre-wrap;
   overflow: auto;
   outline: none;
 }
@@ -184,6 +185,22 @@ function applyGridSizes(grid, colWidths, rowHeights) {
   grid.style.gridTemplateRows = rowHeights.map((h) => `${h}px`).join(' ');
 }
 
+/** Preserve line breaks inserted via <br> or block wrappers inside contenteditable cells */
+function readCellText(cell) {
+  const clone = cell.cloneNode(true);
+  clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  clone.querySelectorAll('div, p').forEach((el) => {
+    if (el.previousSibling) el.before('\n');
+  });
+  return clone.textContent.replace(/\u200b/g, '').trim();
+}
+
+function compareCellKeys(a, b) {
+  const [c1, r1] = a.split(',').map(Number);
+  const [c2, r2] = b.split(',').map(Number);
+  return c1 - c2 || r1 - r2;
+}
+
 function readTableDom(tableEl) {
   const grid = tableEl.querySelector('.mgl-table-grid');
   const cols = Math.max(1, Number(grid?.dataset.cols) || 2);
@@ -192,7 +209,7 @@ function readTableDom(tableEl) {
   const rowHeights = parseSizeList(grid?.dataset.rowHeights, rows, MIN_ROW_H, MAX_ROW_H, DEFAULT_ROW_H);
   const cells = {};
   grid?.querySelectorAll('.mgl-cell').forEach((cell) => {
-    const val = cell.textContent.replace(/\u200b/g, '').trim();
+    const val = readCellText(cell);
     if (val) cells[cell.dataset.key] = val;
   });
   return { cols, rows, cells, colWidths, rowHeights };
@@ -393,7 +410,7 @@ export function createTablePlugin() {
       const { cols, rows, cells, colWidths, rowHeights } = readTableDom(tableEl);
       return {
         html: '',
-        text: Object.keys(cells).sort().map((k) => cells[k]).join(' '),
+        text: Object.keys(cells).sort(compareCellKeys).map((k) => cells[k]).join(' '),
         data: {
           'col-count': cols,
           'row-count': rows,
@@ -404,7 +421,9 @@ export function createTablePlugin() {
       };
     },
     attach(editorContent, { notify }) {
-      editorContent.addEventListener('keydown', (e) => {
+      const onKeyDown = (e) => {
+        // Do not intercept IME composition confirmation
+        if (e.isComposing || e.keyCode === 229) return;
         const cell = e.target.closest?.('.mgl-cell');
         const tableEl = cell?.closest?.('.mgl-table');
         if (!cell || !tableEl || !editorContent.contains(tableEl)) return;
@@ -423,7 +442,9 @@ export function createTablePlugin() {
           document.execCommand('insertLineBreak');
           if (typeof notify === 'function') notify();
         }
-      }, true);
+      };
+      editorContent.addEventListener('keydown', onKeyDown, true);
+      return () => editorContent.removeEventListener('keydown', onKeyDown, true);
     },
   };
 }

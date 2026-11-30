@@ -1,11 +1,11 @@
 /* Left rail width, shared with .note-subdoc-index (pages.css) so it sits flush. */
 :root {
-  --editor-toolbar-w: 3.3rem;
+  --editor-toolbar-w: 2.4rem;
 }
 
 @media (max-width: 720px) {
   :root {
-    --editor-toolbar-w: 3rem;
+    --editor-toolbar-w: 2.25rem;
   }
 }
 
@@ -15,6 +15,11 @@
 .note-editor {
   height: 100%;
   min-height: 0;
+}
+
+/* block-editor defines its defaults on `.mgl-editor-scope`; override on the same
+   element with higher specificity (inheriting from `.note-editor` is not enough). */
+.note-editor .mgl-editor-scope {
   --border-color: var(--app-line);
   --bg-color: transparent;
   --accent: var(--app-accent);
@@ -69,7 +74,7 @@
   min-height: 0;
   max-height: 100%;
   height: 100%;
-  padding: 0.6rem 0.3rem;
+  padding: 0.5rem 0.08rem;
   border: 0;
   border-bottom: none;
   border-right: 1px solid var(--app-line);
@@ -121,9 +126,10 @@
   justify-content: center;
   box-sizing: border-box;
   width: 100%;
-  min-width: 2.2rem;
+  min-width: 0;
   min-height: auto;
-  padding: 0.55rem 0.3rem;
+  margin: 0;
+  padding: 0.45rem 0.05rem;
   border: 1px solid transparent;
   border-radius: 0.55rem;
   background: transparent;
@@ -577,13 +583,13 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
 
 @media (pointer: coarse) {
   .note-editor .mgl-editor-scope .toolbar {
-    padding: 0.5rem 0.25rem;
+    padding: 0.45rem 0.06rem;
     gap: 0.28rem;
   }
 
   .note-editor .mgl-editor-scope .toolbar button {
-    min-width: 2.2rem;
-    padding: 0.65rem 0.3rem;
+    min-width: 0;
+    padding: 0.55rem 0.05rem;
   }
 
   .note-editor .mgl-editor-scope .toolbar *,

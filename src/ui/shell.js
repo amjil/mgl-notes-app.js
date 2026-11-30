@@ -21,7 +21,7 @@ const NAV = [
   { id: 'tasks', href: '#/tasks', label: () => t('tasks') },
   { id: 'review', href: '#/review', label: () => t('review') },
   { id: 'tags', href: '#/tags', label: () => t('tags') },
-  { id: 'graph', href: '#/graph', label: () => t('graph') },
+  { id: 'graph', href: '#/graph', label: () => t('graphNav') },
   { id: 'trash', href: '#/trash', label: () => t('trash') },
   { id: 'settings', href: '#/settings', label: () => t('settings') },
 ];
