@@ -4,6 +4,8 @@
  * Persists `col-widths` and `row-heights` arrays in `data_json.data`.
  */
 
+import { isImeBusy } from '../ime/index.js';
+
 const DEFAULT_COL_W = 68;
 const DEFAULT_ROW_H = 160;
 const MIN_COL_W = 44;
@@ -423,10 +425,26 @@ export function createTablePlugin() {
     attach(editorContent, { notify }) {
       const onKeyDown = (e) => {
         // Do not intercept IME composition confirmation
-        if (e.isComposing || e.keyCode === 229) return;
+        if (e.isComposing || e.keyCode === 229 || isImeBusy()) return;
         const cell = e.target.closest?.('.mgl-cell');
         const tableEl = cell?.closest?.('.mgl-table');
         if (!cell || !tableEl || !editorContent.contains(tableEl)) return;
+        if (!e.altKey && !e.metaKey && !e.ctrlKey
+          && (e.key === 'ArrowUp' || e.key === 'ArrowDown'
+            || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount && typeof sel.modify === 'function') {
+            e.preventDefault();
+            e.stopPropagation();
+            const alter = e.shiftKey ? 'extend' : 'move';
+            const forward = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+            const unit = (e.key === 'ArrowUp' || e.key === 'ArrowDown')
+              ? 'character'
+              : 'line';
+            sel.modify(alter, forward ? 'forward' : 'backward', unit);
+          }
+          return;
+        }
         if (e.key === 'Tab') {
           e.preventDefault();
           e.stopPropagation();

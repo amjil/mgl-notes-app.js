@@ -152,6 +152,22 @@ export function onImeModeChange(fn) {
   return () => modeListeners.delete(fn);
 }
 
+/**
+ * True while a built-in IME is mid-composition or showing candidates, so editor
+ * shortcuts (undo/redo, key handlers) must not interfere.
+ */
+export function isImeBusy() {
+  const a = document.activeElement;
+  for (const ime of instances) {
+    const target = ime.targetEl;
+    if (target && a && !(target === a || target.contains?.(a))) continue;
+    const state = ime.getState?.();
+    if (!state || !state.enabled) continue;
+    if (state.composition || (state.candidates?.length ?? 0) > 0) return true;
+  }
+  return false;
+}
+
 function register(ime) {
   instances.add(ime);
   applyModeToInstance(ime, currentMode);

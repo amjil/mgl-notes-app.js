@@ -19,7 +19,7 @@ import { attachMarkdownShortcuts } from './markdown-shortcuts.js';
 import { attachSelectionToolbar } from './selection-toolbar.js';
 import { attachBlockSelection } from './block-selection.js';
 import { decorateHost, hydrateBlockRefTitles, WIKI_SEL } from './wiki.js';
-import { attachEditorIme, commitPending, dismissOwnedIme } from '../ime/index.js';
+import { attachEditorIme, commitPending, dismissOwnedIme, isImeBusy } from '../ime/index.js';
 import { isQuotaError } from '../db/idb.js';
 import { onBeforePull } from '../sync/sync.js';
 import { emit, on } from '../events.js';
@@ -37,6 +37,12 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     mode: 'notes',
     showPrint: false,
     builtin: false,
+    isComposing: () => isImeBusy(),
+    onHistoryApply: () => {
+      markDirty();
+      scheduleDecorate();
+      imeHandle.refresh();
+    },
     plugins: [
       createTablePlugin(),
       createPlaceholderPlugin(),
@@ -302,29 +308,40 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     const activeEl = document.activeElement;
     if (activeEl?.closest?.('.mgl-cell, .mgl-code-block')) return;
 
+    const nonEmptyLines = lines.filter((l, idx) => l.length > 0 || idx === 0);
+    const parsedSpecs = nonEmptyLines.map((line) => parseExportLine(line));
+    const hasRichMarkdown = parsedSpecs.some((spec) => spec.type !== 'paragraph');
+
+    // Plain multi-line text: let block-editor's handlePaste split at caret & preserve nesting
+    if (!hasRichMarkdown) return;
+
     e.preventDefault();
     e.stopPropagation();
-    const nonEmptyLines = lines.filter((l, idx) => l.length > 0 || idx === 0);
-    const parsedBlocks = nonEmptyLines.map((line) => {
-      const spec = parseExportLine(line);
-      return {
-        id: newId(),
-        type: spec.type === 'todo' ? 'task' : spec.type,
-        text: spec.text,
-        checked: Boolean(spec.checked),
-        children: [],
-      };
-    });
+    const parsedBlocks = parsedSpecs.map((spec) => ({
+      id: newId(),
+      type: spec.type === 'todo' ? 'task' : spec.type,
+      text: spec.text,
+      checked: Boolean(spec.checked),
+      data: spec.data_json ? (JSON.parse(spec.data_json).data || undefined) : undefined,
+      children: [],
+    }));
 
     const currentTree = editor.getBlocks();
     const curId = caretBlockId();
-    const idx = curId ? currentTree.findIndex((b) => b.id === curId) : -1;
-    if (idx !== -1) {
-      const curBlock = currentTree[idx];
-      const isCurEmpty = !curBlock.text && (!curBlock.children || !curBlock.children.length);
-      if (isCurEmpty) currentTree.splice(idx, 1, ...parsedBlocks);
-      else currentTree.splice(idx + 1, 0, ...parsedBlocks);
-    } else {
+
+    const insertInTree = (nodes) => {
+      const idx = nodes.findIndex((b) => b.id === curId);
+      if (idx !== -1) {
+        const curBlock = nodes[idx];
+        const isCurEmpty = !curBlock.text && (!curBlock.children || !curBlock.children.length);
+        if (isCurEmpty) nodes.splice(idx, 1, ...parsedBlocks);
+        else nodes.splice(idx + 1, 0, ...parsedBlocks);
+        return true;
+      }
+      return nodes.some((b) => Array.isArray(b.children) && insertInTree(b.children));
+    };
+
+    if (!curId || !insertInTree(currentTree)) {
       currentTree.push(...parsedBlocks);
     }
     editor.setBlocks(currentTree);
@@ -386,15 +403,6 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
   };
   host.addEventListener('keydown', onBlockMoveKey);
 
-  // block-editor's undo knows nothing about read-only documents; block it here
-  const onReadOnlyUndoKey = (e) => {
-    if (readOnly && (e.metaKey || e.ctrlKey) && /^[zy]$/i.test(e.key)) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  };
-  host.addEventListener('keydown', onReadOnlyUndoKey, true);
-
   decorateToolbar(host, editor, insertImageFromFile);
 
   const offPull = onBeforePull(() => flush());
@@ -421,25 +429,7 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       selBar.hide();
       blockSel.clear();
     }
-    host.querySelectorAll('.block-content').forEach((el) => {
-      const type = el.closest('.block-wrapper')?.dataset.blockType;
-      const atomic = type === 'image' || type === 'divider' || type === 'bookmark'
-        || type === 'flashcard' || type === 'table' || type === 'code' || type === 'unsupported';
-      if (atomic) {
-        el.contentEditable = 'false';
-        return;
-      }
-      el.contentEditable = readOnly ? 'false' : 'true';
-    });
-    host.querySelectorAll('.mgl-flashcard__field').forEach((el) => {
-      el.contentEditable = readOnly ? 'false' : 'true';
-    });
-    host.querySelectorAll('.mgl-code-block__pre').forEach((el) => {
-      el.contentEditable = readOnly ? 'false' : 'true';
-    });
-    host.querySelectorAll('.mgl-code-block__lang').forEach((el) => {
-      el.disabled = readOnly;
-    });
+    editor.setReadOnly(readOnly);
   }
 
   const ready = load();
@@ -475,7 +465,6 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       host.removeEventListener('dragover', onDragOver);
       host.removeEventListener('drop', onDrop);
       host.removeEventListener('keydown', onBlockMoveKey);
-      host.removeEventListener('keydown', onReadOnlyUndoKey, true);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('pointerup', onPointerUp, true);
       window.removeEventListener('pointercancel', onPointerUp, true);

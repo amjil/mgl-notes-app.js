@@ -12,6 +12,7 @@
  */
 import { cardStage } from '../services/flashcards.js';
 import { t } from '../i18n.js';
+import { isImeBusy } from '../ime/index.js';
 import { dateTitle } from '../util.js';
 
 const CSS = `
@@ -421,10 +422,27 @@ export function createFlashcardPlugin() {
     },
     attach(editorContent) {
       editorContent.addEventListener('keydown', (e) => {
-        if (e.key !== 'Tab') return;
+        if (e.isComposing || e.keyCode === 229 || isImeBusy()) return;
         const field = e.target.closest?.('.mgl-flashcard__field');
         const card = field?.closest?.('.mgl-flashcard');
         if (!field || !card || !editorContent.contains(card)) return;
+        if (!e.altKey && !e.metaKey && !e.ctrlKey
+          && (e.key === 'ArrowUp' || e.key === 'ArrowDown'
+            || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount && typeof sel.modify === 'function') {
+            e.preventDefault();
+            e.stopPropagation();
+            const alter = e.shiftKey ? 'extend' : 'move';
+            const forward = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+            const unit = (e.key === 'ArrowUp' || e.key === 'ArrowDown')
+              ? 'character'
+              : 'line';
+            sel.modify(alter, forward ? 'forward' : 'backward', unit);
+          }
+          return;
+        }
+        if (e.key !== 'Tab') return;
         const fields = Array.from(card.querySelectorAll('.mgl-flashcard__field'))
           .filter((el) => !el.closest('[hidden]'));
         const idx = fields.indexOf(field);
