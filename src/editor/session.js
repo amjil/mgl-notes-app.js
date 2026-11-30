@@ -18,7 +18,6 @@ import { attachAutocomplete } from './autocomplete.js';
 import { attachMarkdownShortcuts } from './markdown-shortcuts.js';
 import { attachSelectionToolbar } from './selection-toolbar.js';
 import { attachBlockSelection } from './block-selection.js';
-import { createEditorHistory } from './history.js';
 import { decorateHost, hydrateBlockRefTitles, WIKI_SEL } from './wiki.js';
 import { attachEditorIme, commitPending, dismissOwnedIme } from '../ime/index.js';
 import { isQuotaError } from '../db/idb.js';
@@ -34,7 +33,6 @@ const DECORATE_MS = 120;
 
 export function createEditorSession(host, documentId, { focusBlockId = null } = {}) {
   host.classList.add('note-editor');
-  let history;
   const editor = createBlockEditor(host, {
     mode: 'notes',
     showPrint: false,
@@ -48,10 +46,9 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       createCodeBlockPlugin(),
     ],
     onChange: () => {
-      if (decorating || history?.isApplying()) return;
+      if (decorating) return;
       markDirty();
       scheduleDecorate();
-      history?.scheduleRecord();
     },
   });
   let snapshot = new Map();
@@ -68,17 +65,6 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
   const imeHandle = attachEditorIme(host, editor, {
     keepSelector: '.note-editor .toolbar, .wiki-ac, .sel-toolbar, .block-sel-bar',
   });
-  history = createEditorHistory(host, editor, {
-    isReadOnly: () => readOnly,
-    isImeComposing: () => {
-      const s = imeHandle.ime?.getState?.();
-      return Boolean(s && (s.composition || (s.candidates?.length ?? 0) > 0));
-    },
-    onRestore: () => {
-      imeHandle.refresh();
-      markDirty();
-    },
-  });
   const ac = attachAutocomplete(host);
   const md = attachMarkdownShortcuts(host, editor);
   const selBar = attachSelectionToolbar(host, { isReadOnly: () => readOnly });
@@ -88,7 +74,6 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       markDirty();
       scheduleDecorate();
       imeHandle.refresh();
-      history.recordNow();
     },
   });
   let pointerDown = false;
@@ -105,7 +90,8 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     }
     decorating = true;
     try {
-      decorateHost(host);
+      // Decorations are presentation only: keep them out of the undo history
+      editor.withoutHistory(() => decorateHost(host));
       void hydrateBlockRefTitles(host);
     } finally {
       // Allow MutationObserver-driven onChange from wrapping to settle first.
@@ -188,9 +174,9 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     editor.setBlocks(built.tree.length ? built.tree : [{ type: 'paragraph', text: '' }]);
     loaded = true;
     applyReadOnly();
-    decorateHost(host);
+    editor.withoutHistory(() => decorateHost(host));
     void hydrateBlockRefTitles(host);
-    history.resetBaseline();
+    editor.clearHistory();
     imeHandle.refresh();
     if (scroller) scroller.scrollLeft = scrollLeft;
     if (activeId) {
@@ -342,10 +328,9 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       currentTree.push(...parsedBlocks);
     }
     editor.setBlocks(currentTree);
-    decorateHost(host);
+    editor.withoutHistory(() => decorateHost(host));
     imeHandle.refresh();
     markDirty();
-    history.recordNow();
   };
 
   const onDragOver = (e) => {
@@ -398,11 +383,19 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     const editable = wrapper.querySelector('.block-content[contenteditable="true"], .toggle-title');
     editable?.focus({ preventScroll: true });
     markDirty();
-    history.recordNow();
   };
   host.addEventListener('keydown', onBlockMoveKey);
 
-  decorateToolbar(host, editor, history, insertImageFromFile);
+  // block-editor's undo knows nothing about read-only documents; block it here
+  const onReadOnlyUndoKey = (e) => {
+    if (readOnly && (e.metaKey || e.ctrlKey) && /^[zy]$/i.test(e.key)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+  host.addEventListener('keydown', onReadOnlyUndoKey, true);
+
+  decorateToolbar(host, editor, insertImageFromFile);
 
   const offPull = onBeforePull(() => flush());
   const offRemote = on('blocks-changed', ({ documentIds }) => {
@@ -482,6 +475,7 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       host.removeEventListener('dragover', onDragOver);
       host.removeEventListener('drop', onDrop);
       host.removeEventListener('keydown', onBlockMoveKey);
+      host.removeEventListener('keydown', onReadOnlyUndoKey, true);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('pointerup', onPointerUp, true);
       window.removeEventListener('pointercancel', onPointerUp, true);
@@ -492,14 +486,13 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       selBar.destroy();
       blockSel.destroy();
       imeHandle.destroy();
-      history.destroy();
       editor.destroy?.();
       host.replaceChildren();
     },
   };
 }
 
-function decorateToolbar(host, editor, history, insertImageFromFile) {
+function decorateToolbar(host, editor, insertImageFromFile) {
   const toolbar = host.querySelector('.toolbar');
   if (!toolbar) return;
 
@@ -526,23 +519,13 @@ function decorateToolbar(host, editor, history, insertImageFromFile) {
     }
   }, true);
 
-  const group = document.createElement('div');
-  group.className = 'toolbar-group';
-  [['undo', '↶', t('undo')], ['redo', '↷', t('redo')]].forEach(([cmd, label, title]) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.title = title;
+  // Undo/redo buttons are built into block-editor; only give them the notes icons and localized titles
+  [['undo', '↶'], ['redo', '↷']].forEach(([action, label]) => {
+    const btn = toolbar.querySelector(`button[data-action="${action}"]`);
+    if (!btn) return;
     btn.textContent = label;
-    btn.addEventListener('mousedown', (e) => e.preventDefault());
-    btn.addEventListener('click', () => {
-      if (cmd === 'undo') history.undo();
-      else history.redo();
-    });
-    group.append(btn);
+    btn.title = t(action);
   });
-  const sep = document.createElement('div');
-  sep.className = 'toolbar-sep';
-  toolbar.prepend(group, sep);
 
   // Mobile-only "done" button: dismiss the keyboard and restore the nav chrome.
   const doneBtn = document.createElement('button');
