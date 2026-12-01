@@ -341,8 +341,24 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
   text-indent: var(--list-hang) hanging;
 }
 
+/* Exact horizontal width of one vertical-lr text column (font-size * line-height). */
+.note-editor .mgl-editor-scope .editor-content {
+  --editor-col-w: calc(20px * var(--app-font-scale, 1) * 1.88);
+}
+
 .note-editor .mgl-editor-scope .editor-content .list-marker {
   text-indent: 0;
+}
+
+/* Bullet list: align the marker midpoint to the first column's central baseline. */
+.note-editor .mgl-editor-scope .editor-content [data-block-type="list-item"] > .block-content > .list-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  vertical-align: middle;
+  margin: 0 0 8px 0;
 }
 
 /* Ordered markers: keep vertical-lr + sideways (Mongolian Latin), not upright horizontal-tb. */
@@ -353,10 +369,47 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
   font-family: var(--app-font-ui);
 }
 
+/* Task checkbox: strip UA margins and center on the first column's central baseline. */
 .note-editor .mgl-editor-scope .editor-content [data-block-type="task"] > .block-content > input[type="checkbox"] {
+  display: inline-block;
   width: 13px;
   height: 13px;
+  vertical-align: middle;
+  margin: 0 0 8px 0;
   text-indent: 0;
+}
+
+/* Toggle & Callout: anchor markers to the first column when text wraps into multiple columns,
+   and center the glyph inside that single column's width. */
+.note-editor .mgl-editor-scope .editor-content [data-block-type="toggle"] > .toggle-header {
+  align-items: flex-start;
+}
+
+.note-editor .mgl-editor-scope .editor-content [data-block-type="toggle"] > .toggle-header > .toggle-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--editor-col-w);
+  align-self: flex-start;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.note-editor .mgl-editor-scope .editor-content [data-block-type="callout"] > .block-content {
+  align-items: flex-start;
+}
+
+.note-editor .mgl-editor-scope .editor-content [data-block-type="callout"] .callout-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--editor-col-w);
+  vertical-align: middle;
+  align-self: flex-start;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 @supports not (text-indent: 1px hanging) {
