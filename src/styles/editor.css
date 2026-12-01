@@ -23,12 +23,15 @@
   --border-color: var(--app-line);
   --bg-color: transparent;
   --accent: var(--app-accent);
-  /* Use --app-bg-2 instead of hardcoded #fff so dark mode callouts stay dark */
   --callout-bg: color-mix(in srgb, var(--app-gold-soft) 65%, var(--app-bg-2));
   --callout-border: color-mix(in srgb, var(--app-accent-2) 45%, transparent);
   --editor-padding: 1.35rem 1.5rem;
   --block-gap: 0.65rem;
   --block-indent: 1.5rem;
+  /* Drive block-editor's first-column width from app font scale */
+  --editor-font-size: calc(20px * var(--app-font-scale, 1));
+  --editor-line-height: 1.88;
+  --editor-ui-font: var(--app-font-ui);
 }
 
 .note-editor .mgl-editor-scope {
@@ -317,66 +320,9 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
   overflow: visible;
 }
 
-/*
- * Vertical-lr list columns: the marker sits at the top of the first column
- * (bullet 6px + 8px gap, number/checkbox 13px + 8px gap — block-editor marker
- * metrics). Wrapped columns must start level with the text under the marker.
- */
-.note-editor .mgl-editor-scope .block-wrapper[data-block-type="list-item"] > .block-content {
-  --list-hang: 14px;
-}
-
-.note-editor .mgl-editor-scope .block-wrapper:is(
-    [data-block-type="ordered-list-item"],
-    [data-block-type="task"]
-  ) > .block-content {
-  --list-hang: 21px;
-}
-
-.note-editor .mgl-editor-scope .block-wrapper:is(
-    [data-block-type="list-item"],
-    [data-block-type="ordered-list-item"],
-    [data-block-type="task"]
-  ) > .block-content {
-  text-indent: var(--list-hang) hanging;
-}
-
 /* Exact horizontal width of one vertical-lr text column (font-size * line-height). */
 .note-editor .mgl-editor-scope .editor-content {
   --editor-col-w: calc(20px * var(--app-font-scale, 1) * 1.88);
-}
-
-.note-editor .mgl-editor-scope .editor-content .list-marker {
-  text-indent: 0;
-}
-
-/* Bullet list: align the marker midpoint to the first column's central baseline. */
-.note-editor .mgl-editor-scope .editor-content [data-block-type="list-item"] > .block-content > .list-marker {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  writing-mode: vertical-lr;
-  -webkit-writing-mode: vertical-lr;
-  vertical-align: middle;
-  margin: 0 0 8px 0;
-}
-
-/* Ordered markers: keep vertical-lr + sideways (Mongolian Latin), not upright horizontal-tb. */
-.note-editor .mgl-editor-scope .editor-content [data-block-type="ordered-list-item"] > .block-content > .list-marker {
-  writing-mode: vertical-lr;
-  -webkit-writing-mode: vertical-lr;
-  text-orientation: sideways;
-  font-family: var(--app-font-ui);
-}
-
-/* Task checkbox: strip UA margins and center on the first column's central baseline. */
-.note-editor .mgl-editor-scope .editor-content [data-block-type="task"] > .block-content > input[type="checkbox"] {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  vertical-align: middle;
-  margin: 0 0 8px 0;
-  text-indent: 0;
 }
 
 /* Toggle & Callout: anchor markers to the first column when text wraps into multiple columns,
@@ -410,17 +356,6 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
   align-self: flex-start;
   margin-left: 0;
   margin-right: 0;
-}
-
-@supports not (text-indent: 1px hanging) {
-  .note-editor .mgl-editor-scope .block-wrapper:is(
-      [data-block-type="list-item"],
-      [data-block-type="ordered-list-item"],
-      [data-block-type="task"]
-    ) > .block-content {
-    padding-top: var(--list-hang);
-    text-indent: calc(var(--list-hang) * -1);
-  }
 }
 
 /* Upstream draws a 3px cap on top (inline-start) of the quote. Replace it with a
