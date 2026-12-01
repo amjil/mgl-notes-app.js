@@ -136,7 +136,7 @@
   border-block-start: 3px solid color-mix(in srgb, var(--app-accent) 62%, var(--app-line));
   border-radius: 0.85rem;
   background: color-mix(in srgb, var(--app-bg-2) 94%, transparent);
-  box-shadow: 0 2px 6px rgba(36, 28, 16, 0.04);
+  box-shadow: 0 2px 8px rgba(24, 58, 96, 0.05);
   transition: border-color 160ms var(--app-ease), background-color 160ms var(--app-ease), box-shadow 160ms var(--app-ease), transform 160ms var(--app-ease);
 }
 
@@ -180,7 +180,7 @@
 .doc-card__check.is-on {
   background: var(--app-accent);
   border-color: var(--app-accent);
-  color: #fff;
+  color: var(--app-on-accent);
 }
 
 .doc-card__child {
@@ -1249,7 +1249,7 @@ mark.search-mark {
   /* block-start = left edge in vertical-lr */
   border-block-start: 3px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-line));
   background: color-mix(in srgb, var(--app-bg-2) 92%, transparent);
-  box-shadow: 0 2px 6px rgba(36, 28, 16, 0.04);
+  box-shadow: 0 2px 8px rgba(24, 58, 96, 0.05);
   transition: border-color 160ms var(--app-ease), box-shadow 160ms var(--app-ease);
 }
 
@@ -1487,7 +1487,7 @@ mark.search-mark {
 
 .cal-picker__cell.is-selected {
   background: var(--app-accent);
-  color: #fff;
+  color: var(--app-on-accent);
 }
 
 .cal-picker__cell.has-note::after {
@@ -1501,7 +1501,7 @@ mark.search-mark {
 }
 
 .cal-picker__cell.is-selected.has-note::after {
-  background: #fff;
+  background: var(--app-on-accent);
 }
 
 /* ---------- Auth (vertical form after xamt xamt-form--vertical) -------- */
@@ -1640,7 +1640,7 @@ mark.search-mark {
   border: 0;
   border-radius: 0.8rem;
   background: var(--app-accent);
-  color: #fff;
+  color: var(--app-on-accent);
   cursor: pointer;
   font-family: var(--app-font-mongol);
   text-align: center;
@@ -2071,10 +2071,11 @@ mark.search-mark {
 .review-grade-btn--good {
   background: var(--app-accent);
   border-color: var(--app-accent);
-  color: #fff;
+  color: var(--app-on-accent);
 }
 .review-grade-btn--good:hover {
-  background: color-mix(in srgb, var(--app-accent) 88%, #000);
+  background: color-mix(in srgb, var(--app-accent) 86%, var(--app-text));
+  color: var(--app-on-accent);
 }
 
 .review-grade-btn--easy {

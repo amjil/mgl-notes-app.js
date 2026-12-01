@@ -77,12 +77,12 @@ export function mountGraph(container) {
 
   // Cached theme tokens to avoid calling getComputedStyle() on every animation frame
   let palette = {
-    accent: '#246a4e',
-    gold: '#946b2d',
-    text: '#18201c',
-    muted: '#5c6659',
-    line: 'rgba(110, 88, 48, 0.32)',
-    daily: '#2b6cb0',
+    accent: '#256fb8',
+    gold: '#1e8296',
+    text: '#142233',
+    muted: '#526982',
+    line: 'rgba(34, 82, 134, 0.28)',
+    daily: '#168092',
     fontMongol: 'serif',
     fontSize: 14,
   };
@@ -92,12 +92,12 @@ export function mountGraph(container) {
     const scaleRaw = Number(style.getPropertyValue('--app-font-scale').trim());
     const fontScale = Number.isFinite(scaleRaw) && scaleRaw > 0 ? scaleRaw : 1;
     palette = {
-      accent: style.getPropertyValue('--app-accent').trim() || '#246a4e',
-      gold: style.getPropertyValue('--app-accent-2').trim() || '#946b2d',
-      text: style.getPropertyValue('--app-text').trim() || '#18201c',
-      muted: style.getPropertyValue('--app-muted').trim() || '#5c6659',
-      line: style.getPropertyValue('--app-line-strong').trim() || 'rgba(110, 88, 48, 0.32)',
-      daily: style.getPropertyValue('--app-daily-color').trim() || '#2b6cb0',
+      accent: style.getPropertyValue('--app-accent').trim() || '#256fb8',
+      gold: style.getPropertyValue('--app-accent-2').trim() || '#1e8296',
+      text: style.getPropertyValue('--app-text').trim() || '#142233',
+      muted: style.getPropertyValue('--app-muted').trim() || '#526982',
+      line: style.getPropertyValue('--app-line-strong').trim() || 'rgba(34, 82, 134, 0.28)',
+      daily: style.getPropertyValue('--app-daily-color').trim() || '#168092',
       fontMongol: style.getPropertyValue('--app-font-mongol').trim() || 'serif',
       fontSize: Math.round(14 * fontScale),
     };

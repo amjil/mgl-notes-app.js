@@ -163,8 +163,8 @@ html, body {
   font-family: "Oyun Qagan Tig", "Noto Sans Mongolian", "Mongolian Baiti", serif;
   font-size: 20px;
   line-height: 1.9;
-  color: #1c221e;
-  background: #f4efe4;
+  color: #142233;
+  background: #edf4fb;
   text-underline-position: under right;
 }
 .doc-title {
@@ -181,12 +181,12 @@ html, body {
   display: block;
   margin: 0;
   padding-top: 28px;
-  border-top: 1px solid rgba(120, 95, 50, 0.2);
+  border-top: 1px solid rgba(34, 82, 134, 0.2);
 }
 .block-children:empty { display: none; padding: 0; border: 0; }
 .block-divider {
   border: 0;
-  border-top: 3px solid rgba(120, 95, 50, 0.35);
+  border-top: 3px solid rgba(34, 82, 134, 0.32);
   margin: 0;
   padding-top: 10px;
 }
@@ -196,13 +196,13 @@ html, body {
   -webkit-writing-mode: vertical-lr;
   text-orientation: sideways;
 }
-a { color: #2f7d5f; }
+a { color: #256fb8; }
 .block-code {
   writing-mode: horizontal-tb;
   padding: 10px 12px;
-  border: 1px solid rgba(120, 95, 50, 0.28);
+  border: 1px solid rgba(34, 82, 134, 0.26);
   border-radius: 6px;
-  background: rgba(120, 95, 50, 0.08);
+  background: rgba(37, 111, 184, 0.07);
   font: 13px/1.5 ui-monospace, monospace;
   white-space: pre;
   overflow: auto;
@@ -213,13 +213,13 @@ a { color: #2f7d5f; }
   margin: 0 10px 0 0;
 }
 .block-table th, .block-table td {
-  border: 1px solid rgba(120, 95, 50, 0.3);
+  border: 1px solid rgba(34, 82, 134, 0.28);
   padding: 6px 8px;
   writing-mode: vertical-lr;
 }
 .block-flashcard {
   padding: 8px 6px;
-  border: 1px solid rgba(47, 125, 95, 0.35);
+  border: 1px solid rgba(37, 111, 184, 0.35);
   border-radius: 6px;
 }
 `.trim();

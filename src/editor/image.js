@@ -19,7 +19,7 @@ const CSS = `
   transition: background-color 140ms ease;
 }
 .mgl-editor-scope .mgl-image:hover {
-  background: rgba(47, 125, 95, 0.06);
+  background: var(--app-accent-soft, rgba(37, 111, 184, 0.10));
 }
 .mgl-editor-scope .mgl-image img {
   display: block;

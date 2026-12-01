@@ -630,7 +630,7 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
   padding: 0.25rem 0.45rem;
   border-radius: 999px;
   background: var(--app-accent);
-  color: #fff;
+  color: var(--app-on-accent);
   text-align: center;
 }
 

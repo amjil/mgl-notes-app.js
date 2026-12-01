@@ -1,43 +1,44 @@
-/* Product tokens on top of mgl-common-ui (Refined Parchment & Pine Night palette). */
+/* Product tokens on top of mgl-common-ui (Misty Azure & Midnight Lake palette). */
 :root {
   --app-font-mongol: "Oyun Qagan Tig", "Mongol Fallback", "Noto Sans Mongolian", "Mongolian Baiti",
     "Menksoft Qagan", serif;
   --app-font-ui: "IBM Plex Sans", "Source Sans 3", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
 
   /* Surfaces */
-  --app-bg: #f6f2e9;
-  --app-bg-2: #fcf9f2;
-  --app-bg-3: #eae2d3;
-  --app-surface-elevated: rgba(252, 249, 242, 0.94);
+  --app-bg: #edf4fb;
+  --app-bg-2: #f8fbff;
+  --app-bg-3: #dce9f7;
+  --app-surface-elevated: rgba(248, 251, 255, 0.94);
 
   /* Lines & Borders */
-  --app-line: rgba(110, 88, 48, 0.16);
-  --app-line-strong: rgba(110, 88, 48, 0.32);
+  --app-line: rgba(34, 82, 134, 0.14);
+  --app-line-strong: rgba(34, 82, 134, 0.28);
 
   /* Typography */
-  --app-text: #18201c;
-  --app-muted: #5c6659;
+  --app-text: #142233;
+  --app-muted: #526982;
 
-  /* Accents (Jade Pine & Antique Bronze) */
-  --app-accent: #246a4e;
-  --app-accent-2: #946b2d;
-  --app-accent-soft: rgba(36, 106, 78, 0.12);
-  --app-gold-soft: rgba(148, 107, 45, 0.12);
-  --app-danger: #ba382a;
-  --app-danger-soft: rgba(186, 56, 42, 0.10);
-  --app-backdrop: rgba(24, 32, 28, 0.36);
-  --app-card-shadow: 0 8px 24px -4px rgba(36, 28, 16, 0.08), 0 2px 6px -1px rgba(36, 28, 16, 0.04);
+  /* Accents (Steppe Azure & Glacier Teal) */
+  --app-accent: #256fb8;
+  --app-on-accent: #ffffff;
+  --app-accent-2: #1e8296;
+  --app-accent-soft: rgba(37, 111, 184, 0.12);
+  --app-gold-soft: rgba(30, 130, 150, 0.11);
+  --app-danger: #c9414a;
+  --app-danger-soft: rgba(201, 65, 74, 0.10);
+  --app-backdrop: rgba(16, 32, 52, 0.34);
+  --app-card-shadow: 0 8px 24px -4px rgba(24, 58, 96, 0.08), 0 2px 6px -1px rgba(24, 58, 96, 0.04);
   --app-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Semantic & Wiki tokens */
-  --app-wiki-link: #1d63b8;
-  --app-wiki-tag: #7e3aa3;
-  --app-wiki-ref: #526975;
-  --app-daily-color: #2b6cb0;
-  --app-code-bg: color-mix(in srgb, var(--app-bg-3) 65%, var(--app-bg-2));
+  --app-wiki-link: #1c64b8;
+  --app-wiki-tag: #644fb8;
+  --app-wiki-ref: #4a6e8a;
+  --app-daily-color: #168092;
+  --app-code-bg: color-mix(in srgb, var(--app-bg-3) 58%, var(--app-bg-2));
 
   /* Effects & Layout */
-  --app-shadow: 0 16px 40px -6px rgba(45, 36, 20, 0.12), 0 4px 12px -2px rgba(45, 36, 20, 0.06);
+  --app-shadow: 0 16px 40px -6px rgba(20, 50, 86, 0.13), 0 4px 12px -2px rgba(20, 50, 86, 0.06);
   --app-radius: 0.95rem;
   --app-rail-w: 3.5rem;
   --app-ime-kb: 0px;
@@ -72,37 +73,38 @@
 
 :root[data-theme="dark"] {
   /* Surfaces */
-  --app-bg: #111513;
-  --app-bg-2: #181e1b;
-  --app-bg-3: #222a26;
-  --app-surface-elevated: rgba(24, 30, 27, 0.94);
+  --app-bg: #0e1621;
+  --app-bg-2: #152030;
+  --app-bg-3: #1f2f44;
+  --app-surface-elevated: rgba(21, 32, 48, 0.94);
 
   /* Lines & Borders */
-  --app-line: rgba(212, 195, 160, 0.12);
-  --app-line-strong: rgba(212, 195, 160, 0.25);
+  --app-line: rgba(148, 194, 240, 0.14);
+  --app-line-strong: rgba(148, 194, 240, 0.28);
 
   /* Typography */
-  --app-text: #ece7dc;
-  --app-muted: #939e90;
+  --app-text: #e8f1fb;
+  --app-muted: #8ea6c2;
 
-  /* Accents (Luminous Celadon & Warm Amber) */
-  --app-accent: #52b788;
-  --app-accent-2: #d9a74a;
-  --app-accent-soft: rgba(82, 183, 136, 0.16);
-  --app-gold-soft: rgba(217, 167, 74, 0.14);
-  --app-danger: #e56252;
-  --app-danger-soft: rgba(229, 98, 82, 0.15);
-  --app-backdrop: rgba(5, 8, 7, 0.62);
-  --app-card-shadow: 0 10px 28px -4px rgba(0, 0, 0, 0.50), 0 2px 8px rgba(0, 0, 0, 0.35);
+  /* Accents (Luminous Sky & Frost Cyan) */
+  --app-accent: #60b0ff;
+  --app-on-accent: #081422;
+  --app-accent-2: #4ec5d4;
+  --app-accent-soft: rgba(96, 176, 255, 0.16);
+  --app-gold-soft: rgba(78, 197, 212, 0.14);
+  --app-danger: #f06870;
+  --app-danger-soft: rgba(240, 104, 112, 0.16);
+  --app-backdrop: rgba(6, 11, 18, 0.64);
+  --app-card-shadow: 0 10px 28px -4px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.32);
 
   /* Semantic & Wiki tokens */
-  --app-wiki-link: #6cb6ff;
-  --app-wiki-tag: #d294f7;
-  --app-wiki-ref: #90a4ae;
-  --app-daily-color: #58a6ff;
-  --app-code-bg: color-mix(in srgb, var(--app-bg-3) 80%, #0a0d0c);
+  --app-wiki-link: #79bfff;
+  --app-wiki-tag: #b89eff;
+  --app-wiki-ref: #8cb2cf;
+  --app-daily-color: #4dd0e1;
+  --app-code-bg: color-mix(in srgb, var(--app-bg-3) 82%, #091019);
 
-  --app-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.35);
+  --app-shadow: 0 20px 48px rgba(0, 0, 0, 0.56), 0 4px 14px rgba(0, 0, 0, 0.36);
 
   color-scheme: dark;
 }
@@ -121,15 +123,15 @@ body {
 
 body {
   background:
-    radial-gradient(64rem 42rem at 8% -12%, rgba(36, 106, 78, 0.09) 0%, transparent 62%),
-    radial-gradient(54rem 38rem at 108% 112%, rgba(148, 107, 45, 0.10) 0%, transparent 58%),
+    radial-gradient(64rem 42rem at 8% -12%, rgba(56, 146, 224, 0.13) 0%, transparent 62%),
+    radial-gradient(54rem 38rem at 108% 112%, rgba(36, 168, 190, 0.10) 0%, transparent 58%),
     var(--app-bg);
 }
 
 :root[data-theme="dark"] body {
   background:
-    radial-gradient(64rem 42rem at 8% -12%, rgba(82, 183, 136, 0.10) 0%, transparent 62%),
-    radial-gradient(54rem 38rem at 108% 112%, rgba(217, 167, 74, 0.08) 0%, transparent 58%),
+    radial-gradient(64rem 42rem at 8% -12%, rgba(96, 176, 255, 0.11) 0%, transparent 62%),
+    radial-gradient(54rem 38rem at 108% 112%, rgba(78, 197, 212, 0.08) 0%, transparent 58%),
     var(--app-bg);
 }
 
@@ -234,12 +236,14 @@ textarea.mn-input {
 .btn--primary {
   background: var(--app-accent);
   border-color: var(--app-accent);
-  color: #fff;
+  color: var(--app-on-accent);
+  font-weight: 600;
 }
 
 .btn--primary:hover {
-  background: color-mix(in srgb, var(--app-accent) 86%, #000);
+  background: color-mix(in srgb, var(--app-accent) 86%, var(--app-text));
   border-color: transparent;
+  color: var(--app-on-accent);
 }
 
 .btn--ghost {
@@ -252,8 +256,8 @@ textarea.mn-input {
 }
 
 .btn--danger:hover {
-  background: rgba(179, 58, 43, 0.08);
-  border-color: rgba(179, 58, 43, 0.3);
+  background: var(--app-danger-soft);
+  border-color: color-mix(in srgb, var(--app-danger) 35%, transparent);
 }
 
 .btn--danger-solid {
