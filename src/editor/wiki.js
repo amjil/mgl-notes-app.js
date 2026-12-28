@@ -246,14 +246,33 @@ function nextUndecoratedHit(root) {
   return null;
 }
 
+// Table/flashcard shells are skipped too; their .mgl-cell children decorate themselves.
+const ATOMIC_NON_WIKI = [
+  '[data-block-type="code"]',
+  '[data-block-type="bookmark"]',
+  '[data-block-type="image"]',
+  '[data-block-type="divider"]',
+  '[data-block-type="unsupported"]',
+  '[data-block-type="table"]',
+  '[data-block-type="flashcard"]',
+  '.mgl-code-block',
+  '.mgl-bookmark',
+  '.mgl-image',
+  '.mgl-unsupported',
+  '.mgl-table',
+  '.mgl-flashcard',
+].join(', ');
+
 /**
  * Incremental decorate: only wrap new matches / unwrap stale spans.
  * Avoids full unwrap→rewrap loops that fire MutationObserver and kill drag-selection.
  */
 export function decorateEditable(el) {
-  if (!el || el.getAttribute('contenteditable') !== 'true') return false;
+  if (!el || !el.hasAttribute('contenteditable')) return false;
+  if (!el.classList.contains('mgl-cell') && el.closest?.(ATOMIC_NON_WIKI)) return false;
 
-  const hadFocus = el.contains(document.activeElement) || el === document.activeElement;
+  const editable = el.getAttribute('contenteditable') === 'true';
+  const hadFocus = editable && (el.contains(document.activeElement) || el === document.activeElement);
   const sel = window.getSelection();
   // Never mutate while a range selection lives in this editable (drag or shift-select).
   if (sel && !sel.isCollapsed && (el.contains(sel.anchorNode) || el.contains(sel.focusNode))) {
@@ -288,7 +307,7 @@ export function decorateHost(host) {
     if ((a && host.contains(a)) || (f && host.contains(f))) return false;
   }
   let changed = false;
-  host.querySelectorAll('.mgl-cell, .block-content[contenteditable="true"], .toggle-title').forEach((el) => {
+  host.querySelectorAll('.mgl-cell, .block-content[contenteditable], .toggle-title').forEach((el) => {
     if (decorateEditable(el)) changed = true;
   });
   return changed;

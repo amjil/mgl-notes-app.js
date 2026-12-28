@@ -193,7 +193,10 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
     if (more.open && !more.contains(e.target)) more.open = false;
   };
   const onMoreEsc = (e) => {
-    if (e.key === 'Escape' && more.open) more.open = false;
+    if (e.key === 'Escape' && more.open) {
+      e.preventDefault();
+      more.open = false;
+    }
   };
   document.addEventListener('pointerdown', onOutsideMorePointer, true);
   window.addEventListener('keydown', onMoreEsc);

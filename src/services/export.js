@@ -8,7 +8,7 @@ import { emit } from '../events.js';
 import { t } from '../i18n.js';
 import { orderedBlocks } from '../search/text.js';
 import { makeOperation } from '../sync/ops.js';
-import { blobToDataUrl, dateTitle, escapeHtml, nowIso } from '../util.js';
+import { blobToDataUrl, dateTitle, escapeHtml, nowIso, safeUrl } from '../util.js';
 import { createDocument, getBlocks, getDocument } from './notes.js';
 
 function blockPlain(row) {
@@ -63,10 +63,10 @@ function exportBlockContentHtml(node, ordPath) {
   }
   if (type === 'bookmark') {
     const data = node.data || {};
-    if (data.url) {
+    const href = safeUrl(data.url);
+    if (href) {
       const label = escapeHtml(data.title || t('bookmark'));
-      const href = escapeHtml(data.url);
-      return `<p class="block-content"><a href="${href}" rel="noopener">${label}</a></p>`;
+      return `<p class="block-content"><a href="${escapeHtml(href)}" rel="noopener noreferrer">${label}</a></p>`;
     }
     return `<p class="block-placeholder">[${escapeHtml(t('bookmark'))}]</p>`;
   }

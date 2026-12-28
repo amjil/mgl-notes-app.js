@@ -3,6 +3,7 @@
  */
 import { t } from '../i18n.js';
 import { promptDialog } from '../ui/prompt.js';
+import { safeUrl } from '../util.js';
 
 const CSS = `
 .mgl-editor-scope .mgl-bookmark {
@@ -63,22 +64,23 @@ export function createBookmarkPlugin() {
       return { ...data };
     },
     build({ data }) {
-      const url = data?.url || '';
-      const title = data?.title || url || t('bookmark');
+      const rawUrl = data?.url || '';
+      const safeHref = safeUrl(rawUrl);
+      const title = data?.title || rawUrl || t('bookmark');
       const desc = data?.desc || '';
       const card = document.createElement('a');
       card.className = 'mgl-bookmark';
-      card.href = url || '#';
+      card.href = safeHref || '#';
       card.target = '_blank';
       card.rel = 'noopener noreferrer';
-      card.dataset.url = url;
+      card.dataset.url = rawUrl;
       card.dataset.title = title;
       if (desc) card.dataset.desc = desc;
-      card.append(part('bm-domain', domainInitial(url)), part('bm-title', title));
+      card.append(part('bm-domain', domainInitial(safeHref || rawUrl)), part('bm-title', title));
       if (desc) card.append(part('bm-desc', desc));
-      card.append(part('bm-url', url));
+      card.append(part('bm-url', rawUrl));
       card.addEventListener('click', (e) => {
-        if (!url) e.preventDefault();
+        if (!safeHref) e.preventDefault();
       });
       return card;
     },

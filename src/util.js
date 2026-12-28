@@ -174,3 +174,17 @@ export function handleVerticalArrowKey(e) {
   sel.modify(alter, forward ? 'forward' : 'backward', unit);
   return true;
 }
+
+const SAFE_URL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
+
+/** Return trimmed URL if its scheme is http/https/mailto/tel, otherwise ''. */
+export function safeUrl(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    return SAFE_URL_PROTOCOLS.has(u.protocol) ? s : '';
+  } catch {
+    return '';
+  }
+}

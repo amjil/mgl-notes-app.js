@@ -251,6 +251,10 @@ export function attachBlockSelection(host, editor, {
   const onPointerDown = (e) => {
     if (e.button != null && e.button !== 0) return;
     if (bar && bar.contains(e.target)) return;
+    if (isReadOnly() || e.pointerType === 'touch') {
+      clearSelection();
+      return;
+    }
 
     const wrapper = e.target.closest?.('.block-wrapper');
     if (!wrapper || !host.contains(wrapper)) {

@@ -144,9 +144,12 @@ export function createBacklinksPanel(title, { excludeDocumentId = null } = {}) {
   });
 
   const onKey = (e) => {
-    if (e.key === 'Escape' && sheet.classList.contains('is-open')) setOpen(false);
+    if (e.key === 'Escape' && sheet.classList.contains('is-open')) {
+      e.preventDefault();
+      setOpen(false);
+    }
   };
-  window.addEventListener('keydown', onKey);
+  window.addEventListener('keydown', onKey, true);
 
   const onMq = () => {
     // Re-home the body when crossing the desktop/mobile breakpoint.
@@ -218,7 +221,7 @@ export function createBacklinksPanel(title, { excludeDocumentId = null } = {}) {
     },
     refresh,
     destroy() {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
       mobileMq.removeEventListener?.('change', onMq);
       placeBodyDesktop();
       sheet.remove();

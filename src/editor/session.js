@@ -242,8 +242,8 @@ export function createEditorSession(host, documentId, { focusBlockId = null, ini
   const onClick = (e) => {
     const wiki = e.target.closest?.(WIKI_SEL);
     if (!wiki || !host.contains(wiki)) return;
-    // Desktop: ⌘/Ctrl-click opens (plain click edits). Touch: tap opens like Flutter.
-    if (!coarse && !(e.metaKey || e.ctrlKey)) return;
+    // Desktop: plain click opens in read-only mode; ⌘/Ctrl-click opens in edit mode. Touch: tap always opens.
+    if (!readOnly && !coarse && !(e.metaKey || e.ctrlKey)) return;
     e.preventDefault();
     e.stopPropagation();
     if (wiki.classList.contains('wiki-link')) void handleLinkTap(wiki.dataset.wiki);

@@ -6,7 +6,7 @@
  * with UTF-16 offsets — the same units as JS string indices.
  * The web editor keeps HTML in each contenteditable block.
  */
-import { escapeHtml } from '../util.js';
+import { escapeHtml, safeUrl } from '../util.js';
 
 const ZWSP = /\u200b/g;
 
@@ -135,7 +135,10 @@ function wrap(html, attrs) {
   if (attrs.underline) out = `<u>${out}</u>`;
   if (attrs.italic) out = `<i>${out}</i>`;
   if (attrs.bold) out = `<b>${out}</b>`;
-  if (attrs.link) out = `<a href="${escapeHtml(attrs.link)}">${out}</a>`;
+  if (attrs.link) {
+    const href = safeUrl(attrs.link);
+    if (href) out = `<a href="${escapeHtml(href)}">${out}</a>`;
+  }
   return out;
 }
 

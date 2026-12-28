@@ -766,6 +766,10 @@ mark.search-mark {
   display: none !important;
 }
 
+.note-editor.is-readonly .note-subdoc-index {
+  left: 0;
+}
+
 .note-subdoc-index__head {
   display: flex;
   flex-direction: row;

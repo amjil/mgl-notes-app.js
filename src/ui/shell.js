@@ -470,6 +470,7 @@ export function createShell({ onLogout }) {
       e.preventDefault();
       closeMenu();
     } else if (root.classList.contains('is-drawer-open')) {
+      e.preventDefault();
       setDrawer(false);
     }
   };

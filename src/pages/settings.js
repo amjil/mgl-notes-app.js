@@ -121,7 +121,7 @@ export function mountSettings(container) {
   }, standalone ? t('installDone') : t('installApp'));
 
   const offInstall = onInstallAvailable((available) => {
-    installBtn.disabled = !available;
+    installBtn.disabled = standalone || !available;
   });
 
   const backupBtn = h('button', {

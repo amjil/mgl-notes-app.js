@@ -19,11 +19,17 @@ const DEFAULT_API_BASE = 'http://100.64.0.6:4001';
 
 export function defaultApiBase() {
   const env = clean(import.meta.env?.VITE_API_BASE);
-  return env || DEFAULT_API_BASE;
+  if (env) return env;
+  if (globalThis.location?.protocol === 'https:' && globalThis.location?.origin) {
+    return clean(globalThis.location.origin);
+  }
+  return DEFAULT_API_BASE;
 }
 
 export function apiBase() {
-  return clean(localStorage.getItem(KEY)) || defaultApiBase();
+  const stored = clean(localStorage.getItem(KEY));
+  if (stored && !isBlockedMixedContent(stored)) return stored;
+  return defaultApiBase();
 }
 
 export function setApiBase(url) {
