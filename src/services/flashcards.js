@@ -251,12 +251,6 @@ export function buildFlashcardOverview(cards, today = dateTitle()) {
   };
 }
 
-/** Aggregate review stats and available decks (by document and #tag). */
-export async function getFlashcardOverview(today = dateTitle()) {
-  const all = await listFlashcards({ dueOnly: false, includeSuspended: false, today });
-  return buildFlashcardOverview(all, today);
-}
-
 function pickSched(src) {
   const out = {};
   if (src && typeof src === 'object') {

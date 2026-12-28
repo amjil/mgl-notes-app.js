@@ -42,7 +42,21 @@ export function onRoute(fn) {
   return () => listeners.delete(fn);
 }
 
-window.addEventListener('hashchange', () => {
+export const DATE_TITLE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function docPath({ id, type = 'normal', title = '', blockId = null } = {}) {
+  const q = blockId ? `?block=${encodeURIComponent(blockId)}` : '';
+  if (title && type === 'daily') {
+    return `/today/${encodeURIComponent(title)}${q}`;
+  }
+  return `/doc/${encodeURIComponent(id)}${q}`;
+}
+
+export function docHref(target) {
+  return `#${docPath(target)}`;
+}
+
+globalThis.window?.addEventListener('hashchange', () => {
   const route = parseRoute();
   listeners.forEach((fn) => fn(route));
 });

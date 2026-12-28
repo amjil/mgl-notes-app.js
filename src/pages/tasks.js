@@ -6,6 +6,7 @@ import { listAllTasks, toggleTaskChecked } from '../services/notes.js';
 import { attachFieldIme } from '../ime/index.js';
 import { appendHighlighted, fold } from '../search/text.js';
 import { on } from '../events.js';
+import { docHref } from '../router.js';
 import { t } from '../i18n.js';
 import { debounce, h } from '../util.js';
 
@@ -62,10 +63,6 @@ export function mountTasks(container, { query = {} } = {}) {
   function taskCard(task, rawQuery) {
     const isDaily = task.docType === 'daily';
     const docTitle = task.docTitle || t('untitled');
-    const blockQ = `?block=${encodeURIComponent(task.id)}`;
-    const href = isDaily
-      ? `#/today/${encodeURIComponent(task.docTitle)}${blockQ}`
-      : `#/doc/${task.documentId}${blockQ}`;
 
     const textEl = h('span', {
       class: `doc-card__title task-card__text${task.checked ? ' is-checked' : ''}${task.text ? '' : ' is-untitled'}`,
@@ -93,7 +90,10 @@ export function mountTasks(container, { query = {} } = {}) {
       class: `doc-card search-card task-card${isDaily ? ' doc-card--daily' : ''}`,
     },
       checkBtn,
-      h('a', { class: 'doc-card__open search-card__open', href },
+      h('a', {
+        class: 'doc-card__open search-card__open',
+        href: docHref({ id: task.documentId, type: task.docType, title: task.docTitle, blockId: task.id }),
+      },
         textEl,
         sourceEl));
   }

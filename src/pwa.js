@@ -7,7 +7,6 @@ import { toast } from './ui/toast.js';
 
 let deferredPrompt = null;
 let waitingWorker = null;
-let reloadOnControllerChange = false;
 const installListeners = new Set();
 
 export function onInstallAvailable(fn) {
@@ -30,14 +29,6 @@ export async function promptInstall() {
   return outcome === 'accepted';
 }
 
-/** Explicitly activate a waiting service worker and reload when safe. */
-export function applyUpdate() {
-  if (!waitingWorker) return false;
-  reloadOnControllerChange = true;
-  waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-  return true;
-}
-
 function setPrompt(e) {
   e.preventDefault();
   deferredPrompt = e;
@@ -54,18 +45,11 @@ export function initPwa() {
 
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
 
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!reloadOnControllerChange || refreshing) return;
-    refreshing = true;
-    window.location.reload();
-  });
-
   const notifyWaiting = (worker) => {
     if (!worker || worker.state !== 'installed' || !navigator.serviceWorker.controller) return;
     if (waitingWorker === worker) return;
     waitingWorker = worker;
-    // Wait until the user reopens the app (or explicitly calls applyUpdate) so edits are never lost.
+    // Wait until the user reopens the app so edits are never lost.
     toast(t('updateReady'), { ms: 6000 });
   };
 

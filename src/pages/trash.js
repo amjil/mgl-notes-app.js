@@ -7,14 +7,7 @@ import {
 import { on } from '../events.js';
 import { t } from '../i18n.js';
 import { confirmDialog } from '../ui/confirm.js';
-import { h } from '../util.js';
-
-function shortDate(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+import { h, shortDate } from '../util.js';
 
 /** Soft-deleted documents: restore or permanently destroy. */
 export function mountTrash(container) {

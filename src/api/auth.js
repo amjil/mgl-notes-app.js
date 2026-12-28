@@ -155,8 +155,3 @@ export async function logout() {
   }
   clearSession('logout');
 }
-
-export async function me() {
-  const res = await request('/api/auth/me');
-  return res.user;
-}

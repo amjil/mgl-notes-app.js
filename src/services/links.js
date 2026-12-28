@@ -3,12 +3,10 @@
  * Mirrors notes-app.services.link.
  */
 import { get, getAll, getAllByIndex, req, transaction } from '../db/idb.js';
-import { navigate } from '../router.js';
+import { DATE_TITLE_RE, docPath, navigate } from '../router.js';
 import { tagTargetsFromText, wikiTargetsFromText } from '../editor/wiki.js';
 import { fold } from '../search/text.js';
 import { createDocument, findDailyByTitle } from './notes.js';
-
-const DATE_TITLE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function findDocumentByTitle(title) {
   const exactRows = await getAllByIndex('documents', 'title', title);
@@ -25,23 +23,22 @@ export async function openOrCreateByTitle(title) {
   const clean = String(title || '').trim().replace(/^#/, '');
   if (!clean) return null;
 
-  if (DATE_TITLE.test(clean)) {
+  if (DATE_TITLE_RE.test(clean)) {
     const daily = await findDailyByTitle(clean);
     if (daily) {
-      navigate(`/today/${encodeURIComponent(clean)}`);
+      navigate(docPath({ id: daily.id, type: daily.type, title: daily.title }));
       return daily.id;
     }
   }
 
   const found = await findDocumentByTitle(clean);
   if (found) {
-    if (found.type === 'daily') navigate(`/today/${encodeURIComponent(found.title)}`);
-    else navigate(`/doc/${found.id}`);
+    navigate(docPath({ id: found.id, type: found.type, title: found.title }));
     return found.id;
   }
 
   const doc = await createDocument({ title: clean, type: 'normal' });
-  navigate(`/doc/${doc.id}`);
+  navigate(docPath({ id: doc.id, type: doc.type, title: doc.title }));
   return doc.id;
 }
 
@@ -50,12 +47,7 @@ export async function openBlockRef(blockId) {
   if (!blk || blk.deleted_at) return null;
   const doc = await get('documents', blk.document_id);
   if (!doc || doc.deleted_at) return null;
-  const q = `?block=${encodeURIComponent(blockId)}`;
-  if (doc.type === 'daily' && doc.title) {
-    navigate(`/today/${encodeURIComponent(doc.title)}${q}`);
-  } else {
-    navigate(`/doc/${doc.id}${q}`);
-  }
+  navigate(docPath({ id: doc.id, type: doc.type, title: doc.title, blockId }));
   return doc.id;
 }
 

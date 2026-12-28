@@ -4,7 +4,7 @@
  */
 import { apiBase } from '../config.js';
 import { clearSession, token } from '../session.js';
-import { ApiError } from './client.js';
+import { ApiError, errorMessage, fetchWithTimeout } from './client.js';
 
 const ASSET_TIMEOUT_MS = 30000;
 
@@ -12,29 +12,6 @@ function authHeaders(extra = {}) {
   const headers = { Accept: 'application/json', ...extra };
   if (token()) headers.Authorization = `Bearer ${token()}`;
   return headers;
-}
-
-function errorMessage(body, status) {
-  if (body && typeof body === 'object') {
-    if (typeof body.error === 'string') return body.error;
-    if (body.error && typeof body.error.message === 'string') return body.error.message;
-    if (typeof body.message === 'string') return body.message;
-  }
-  return `HTTP ${status}`;
-}
-
-async function fetchWithTimeout(url, init, timeoutMs = ASSET_TIMEOUT_MS) {
-  const controller = new AbortController();
-  const timer = timeoutMs > 0
-    ? setTimeout(() => controller.abort(new Error('Asset request timeout')), timeoutMs)
-    : 0;
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } catch (e) {
-    throw new ApiError('Cannot reach sync server', { status: 0, body: String(e) });
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
 }
 
 /** POST /api/assets/upload (multipart) */

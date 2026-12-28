@@ -14,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-function errorMessage(body, status) {
+export function errorMessage(body, status) {
   if (body && typeof body === 'object') {
     if (typeof body.error === 'string') return body.error;
     if (body.error && typeof body.error.message === 'string') return body.error.message;
@@ -22,6 +22,20 @@ function errorMessage(body, status) {
     if (body.errors) return JSON.stringify(body.errors);
   }
   return `HTTP ${status}`;
+}
+
+export async function fetchWithTimeout(url, init, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const timer = timeoutMs > 0
+    ? setTimeout(() => controller.abort(new Error('Request timeout')), timeoutMs)
+    : 0;
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (e) {
+    throw new ApiError('Cannot reach sync server', { status: 0, body: String(e) });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 export async function request(path, {
@@ -40,24 +54,7 @@ export async function request(path, {
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && token()) headers.Authorization = `Bearer ${token()}`;
 
-  const controller = new AbortController();
-  const timer = timeoutMs > 0
-    ? setTimeout(() => controller.abort(new Error('Request timeout')), timeoutMs)
-    : 0;
-
-  let res;
-  try {
-    res = await fetch(url, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: controller.signal,
-    });
-  } catch (e) {
-    throw new ApiError('Cannot reach sync server', { status: 0, body: String(e) });
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  const res = await fetchWithTimeout(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, timeoutMs);
 
   const text = await res.text();
   let data = null;
@@ -67,7 +64,8 @@ export async function request(path, {
     data = text;
   }
 
-  if (res.status === 401 && auth) clearSession('expired');
+  // Only expire a real session; bare 401s (no bearer) must not toast "session expired" on the login page.
+  if (res.status === 401 && auth && token()) clearSession('expired');
   if (!res.ok) throw new ApiError(errorMessage(data, res.status), { status: res.status, body: data });
   return data;
 }

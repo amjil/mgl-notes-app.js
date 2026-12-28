@@ -7,14 +7,14 @@ import {
 } from '../services/notes.js';
 import { pickAndImportDocument } from '../services/export.js';
 import { on } from '../events.js';
-import { navigate } from '../router.js';
+import { docHref, navigate } from '../router.js';
 import { t } from '../i18n.js';
 import { attachFieldIme } from '../ime/index.js';
 import { searchNotes } from '../search/index.js';
 import { appendHighlighted } from '../search/text.js';
 import { confirmDialog } from '../ui/confirm.js';
 import { toast } from '../ui/toast.js';
-import { debounce, h } from '../util.js';
+import { debounce, h, shortDate } from '../util.js';
 
 const FILTERS = [
   { id: '', label: () => t('all') },
@@ -24,13 +24,6 @@ const FILTERS = [
 
 const ROOT_PAGE_SIZE = 40;
 const CHILD_PAGE_SIZE = 30;
-
-function shortDate(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 function stripHashQueryParam(key) {
   const raw = location.hash.replace(/^#/, '') || '/today';
@@ -249,9 +242,6 @@ export function mountDocuments(container, { query = {}, name } = {}) {
   function renderSearchHit(hit, q) {
     const isDaily = hit.type === 'daily';
     const title = hit.title || t('untitled');
-    const href = isDaily
-      ? `#/today/${encodeURIComponent(hit.title)}`
-      : `#/doc/${hit.id}`;
 
     const titleEl = h('span', { class: `doc-card__title${hit.title ? '' : ' is-untitled'}` });
     if (hit.title) appendHighlighted(titleEl, title, q);
@@ -264,7 +254,7 @@ export function mountDocuments(container, { query = {}, name } = {}) {
     }
 
     return h('article', { class: `doc-card search-card${isDaily ? ' doc-card--daily' : ''}` },
-      h('a', { class: 'doc-card__open search-card__open', href },
+      h('a', { class: 'doc-card__open search-card__open', href: docHref(hit) },
         titleEl,
         snippetEl,
         h('span', { class: 'doc-card__meta mn-upright' }, shortDate(hit.edited_at || hit.updated_at))));
@@ -274,7 +264,6 @@ export function mountDocuments(container, { query = {}, name } = {}) {
     const isDaily = doc.type === 'daily';
     const title = doc.title || t('untitled');
     const isSelected = selected.has(doc.id);
-    const openHref = isDaily ? `#/today/${encodeURIComponent(doc.title)}` : `#/doc/${doc.id}`;
 
     const open = selecting
       ? h('button', {
@@ -285,7 +274,7 @@ export function mountDocuments(container, { query = {}, name } = {}) {
         h('span', { class: `doc-card__check${isSelected ? ' is-on' : ''}`, 'aria-hidden': 'true' }, isSelected ? '✓' : ''),
         h('span', { class: `doc-card__title${doc.title ? '' : ' is-untitled'}` }, title),
         h('span', { class: 'doc-card__meta mn-upright' }, shortDate(doc.edited_at || doc.updated_at)))
-      : h('a', { class: 'doc-card__open', href: openHref },
+      : h('a', { class: 'doc-card__open', href: docHref(doc) },
         h('span', { class: `doc-card__title${doc.title ? '' : ' is-untitled'}` }, title),
         h('span', { class: 'doc-card__meta mn-upright' }, shortDate(doc.edited_at || doc.updated_at)));
 

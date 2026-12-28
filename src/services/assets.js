@@ -9,19 +9,10 @@ import { get, getAll, put, transaction, req } from '../db/idb.js';
 import { emit } from '../events.js';
 import { loggedIn } from '../session.js';
 import { makeOperation } from '../sync/ops.js';
-import { newId, nowIso } from '../util.js';
+import { blobToDataUrl, newId, nowIso } from '../util.js';
 
 const MAX_SYNC_BYTES = 400_000;
 const urlCache = new Map();
-
-function blobToDataUrl(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
 
 /** Compact WebP/JPEG DataURL for cross-device preview sync (≤ ~MAX_SYNC_BYTES binary). */
 function compressImageToDataUrl(objectUrl, maxDim = 1280, quality = 0.82) {
@@ -230,31 +221,6 @@ export async function markDownloaded(assetId, blob) {
     size: blob.size || row.size,
     upload_status: 'uploaded',
   });
-}
-
-export async function softDeleteAsset(assetId) {
-  if (!assetId) return;
-  const now = nowIso();
-  const cached = urlCache.get(assetId);
-  if (cached) {
-    URL.revokeObjectURL(cached);
-    urlCache.delete(assetId);
-  }
-  await transaction(['assets', 'operations'], 'readwrite', async (s) => {
-    const row = await req(s.assets.get(assetId));
-    if (row) {
-      s.assets.put({
-        ...row,
-        blob: null,
-        deleted_at: now,
-        upload_status: 'deleted',
-      });
-    }
-    s.operations.put(makeOperation('asset', assetId, 'asset_delete', {
-      deleted_at: now,
-    }, now));
-  });
-  emitAssetChange();
 }
 
 export async function deleteAsset(assetId) {

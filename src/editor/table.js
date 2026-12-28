@@ -5,6 +5,7 @@
  */
 
 import { dismissActiveComposition, isImeComposing } from '../ime/index.js';
+import { compareCellKeys, handleVerticalArrowKey, readMultilineText } from '../util.js';
 
 const DEFAULT_COL_W = 68;
 const DEFAULT_ROW_H = 160;
@@ -187,22 +188,6 @@ function applyGridSizes(grid, colWidths, rowHeights) {
   grid.style.gridTemplateRows = rowHeights.map((h) => `${h}px`).join(' ');
 }
 
-/** Preserve line breaks inserted via <br> or block wrappers inside contenteditable cells */
-function readCellText(cell) {
-  const clone = cell.cloneNode(true);
-  clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
-  clone.querySelectorAll('div, p').forEach((el) => {
-    if (el.previousSibling) el.before('\n');
-  });
-  return clone.textContent.replace(/\u200b/g, '').trim();
-}
-
-function compareCellKeys(a, b) {
-  const [c1, r1] = a.split(',').map(Number);
-  const [c2, r2] = b.split(',').map(Number);
-  return c1 - c2 || r1 - r2;
-}
-
 function readTableDom(tableEl) {
   const grid = tableEl.querySelector('.mgl-table-grid');
   const cols = Math.max(1, Number(grid?.dataset.cols) || 2);
@@ -211,7 +196,7 @@ function readTableDom(tableEl) {
   const rowHeights = parseSizeList(grid?.dataset.rowHeights, rows, MIN_ROW_H, MAX_ROW_H, DEFAULT_ROW_H);
   const cells = {};
   grid?.querySelectorAll('.mgl-cell').forEach((cell) => {
-    const val = readCellText(cell);
+    const val = readMultilineText(cell).trim();
     if (val) cells[cell.dataset.key] = val;
   });
   return { cols, rows, cells, colWidths, rowHeights };
@@ -431,22 +416,7 @@ export function createTablePlugin() {
         const cell = e.target.closest?.('.mgl-cell');
         const tableEl = cell?.closest?.('.mgl-table');
         if (!cell || !tableEl || !editorContent.contains(tableEl)) return;
-        if (!e.altKey && !e.metaKey && !e.ctrlKey
-          && (e.key === 'ArrowUp' || e.key === 'ArrowDown'
-            || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-          const sel = window.getSelection();
-          if (sel && sel.rangeCount && typeof sel.modify === 'function') {
-            e.preventDefault();
-            e.stopPropagation();
-            const alter = e.shiftKey ? 'extend' : 'move';
-            const forward = e.key === 'ArrowDown' || e.key === 'ArrowRight';
-            const unit = (e.key === 'ArrowUp' || e.key === 'ArrowDown')
-              ? 'character'
-              : 'line';
-            sel.modify(alter, forward ? 'forward' : 'backward', unit);
-          }
-          return;
-        }
+        if (handleVerticalArrowKey(e)) return;
         if (e.key === 'Tab') {
           e.preventDefault();
           e.stopPropagation();

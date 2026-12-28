@@ -6,7 +6,7 @@ import { portal } from 'mgl-common-ui';
 import { editablePlainText } from './wiki.js';
 import { t } from '../i18n.js';
 import { toast } from '../ui/toast.js';
-import { h } from '../util.js';
+import { h, readMultilineText } from '../util.js';
 
 const CONVERT_TYPES = [
   { type: 'paragraph', label: '¶', title: 'Paragraph' },
@@ -83,16 +83,6 @@ export function attachBlockSelection(host, editor, {
   // -------------------------------------------------------------------------
   // Batch actions: copy / delete / convert block type
   // -------------------------------------------------------------------------
-
-  function readMultilineText(el) {
-    if (!el) return '';
-    const clone = el.cloneNode(true);
-    clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
-    clone.querySelectorAll('div, p').forEach((node) => {
-      if (node.previousSibling) node.before('\n');
-    });
-    return clone.textContent.replace(/\u200b/g, '').replace(/\r\n/g, '\n');
-  }
 
   function serializeSelectedText() {
     return selectedWrappers.map((w) => {

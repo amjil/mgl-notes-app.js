@@ -555,15 +555,6 @@ mark.search-mark {
   margin-inline-end: 0.2rem;
 }
 
-.task-card__box {
-  writing-mode: horizontal-tb;
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: 0;
-  accent-color: var(--app-accent);
-  cursor: pointer;
-}
-
 .task-card__open.search-card__open {
   flex: 1 1 auto;
   align-items: flex-start;
@@ -607,7 +598,12 @@ mark.search-mark {
   min-height: 0;
 }
 
+/* The head owns a stacking context (backdrop-filter), so the note-more menu's
+   own z-index cannot escape it. Lift the whole head above the editor, backlinks
+   and sub-document index (z 5) that follow it; stay below drawer/menus (>= 30). */
 .note-view__head {
+  position: relative;
+  z-index: 10;
   /* Match .backlinks: vertical-lr flex items need an explicit height to stretch. */
   flex: 0 0 auto;
   align-self: stretch;
@@ -665,17 +661,6 @@ mark.search-mark {
 /* Let the more menu paint outside the head column. */
 .note-view__head:has(.note-more[open]) {
   overflow: visible;
-}
-
-/* The head owns a stacking context (backdrop-filter), so the note-more menu's
-   own z-index cannot escape it. Lift the whole head above the editor, backlinks
-   and sub-document index (z 5) that follow it; stay below drawer/menus (>= 30). */
-.note-view__head {
-  position: relative;
-  z-index: 10;
-}
-
-.note-view__head:has(.note-more[open]) {
   z-index: 20;
 }
 

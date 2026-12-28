@@ -1,10 +1,7 @@
 /**
  * Extract a short context window around a wiki/tag mention in block text.
  */
-
-function escapeRe(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+import { escapeRegExp } from '../util.js';
 
 function snippet(text, max = 40) {
   const s = String(text || '').replace(/\s+/g, ' ').trim();
@@ -22,12 +19,12 @@ export function mentionContext(text, target, linkType = 'wiki', radius = 20) {
 
   const patterns = linkType === 'tag'
     ? [
-      new RegExp(`(?:^|[\\s\\n])(#${escapeRe(clean)})(?=[\\s\\n#,.?!:;"'\\]\\[]|$)`),
-      new RegExp(`(#${escapeRe(clean)})`, 'i'),
+      new RegExp(`(?:^|[\\s\\n])(#${escapeRegExp(clean)})(?=[\\s\\n#,.?!:;"'\\]\\[]|$)`),
+      new RegExp(`(#${escapeRegExp(clean)})`, 'i'),
     ]
     : [
-      new RegExp(`(\\[\\[${escapeRe(clean)}\\]\\])`, 'i'),
-      new RegExp(`(${escapeRe(clean)})`, 'i'),
+      new RegExp(`(\\[\\[${escapeRegExp(clean)}\\]\\])`, 'i'),
+      new RegExp(`(${escapeRegExp(clean)})`, 'i'),
     ];
 
   let matchStart = -1;

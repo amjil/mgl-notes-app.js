@@ -8,7 +8,7 @@ import { emit } from '../events.js';
 import { t } from '../i18n.js';
 import { orderedBlocks } from '../search/text.js';
 import { makeOperation } from '../sync/ops.js';
-import { dateTitle, nowIso } from '../util.js';
+import { blobToDataUrl, dateTitle, escapeHtml, nowIso } from '../util.js';
 import { createDocument, getBlocks, getDocument } from './notes.js';
 
 function blockPlain(row) {
@@ -47,18 +47,6 @@ export async function documentToText(documentId) {
   return { title, text: body ? `${title}\n\n${body}` : title };
 }
 
-function escapeHtmlAttr(text) {
-  return String(text ?? '').replace(/[&<>"]/g, (c) => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]
-  ));
-}
-
-function escapeHtmlText(text) {
-  return String(text ?? '').replace(/[&<>]/g, (c) => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]
-  ));
-}
-
 const EXPORT_HEADING_TAG = {
   'heading-1': 'h1',
   'heading-2': 'h2',
@@ -67,30 +55,30 @@ const EXPORT_HEADING_TAG = {
 
 function exportBlockContentHtml(node, ordPath) {
   const type = node.type || 'paragraph';
-  const inner = node.html || escapeHtmlText(node.text || '').replace(/\n/g, '<br>');
+  const inner = node.html || escapeHtml(node.text || '').replace(/\n/g, '<br>');
 
   if (type === 'divider') return '<hr class="block-divider" />';
   if (type === 'image') {
-    return `<p class="block-placeholder">[${escapeHtmlText(t('image'))}]</p>`;
+    return `<p class="block-placeholder">[${escapeHtml(t('image'))}]</p>`;
   }
   if (type === 'bookmark') {
     const data = node.data || {};
     if (data.url) {
-      const label = escapeHtmlText(data.title || t('bookmark'));
-      const href = escapeHtmlAttr(data.url);
+      const label = escapeHtml(data.title || t('bookmark'));
+      const href = escapeHtml(data.url);
       return `<p class="block-content"><a href="${href}" rel="noopener">${label}</a></p>`;
     }
-    return `<p class="block-placeholder">[${escapeHtmlText(t('bookmark'))}]</p>`;
+    return `<p class="block-placeholder">[${escapeHtml(t('bookmark'))}]</p>`;
   }
   if (type === 'code') {
-    const lang = node.data?.lang ? ` data-lang="${escapeHtmlAttr(node.data.lang)}"` : '';
-    return `<pre class="block-code"${lang}><code>${escapeHtmlText(node.text || '')}</code></pre>`;
+    const lang = node.data?.lang ? ` data-lang="${escapeHtml(node.data.lang)}"` : '';
+    return `<pre class="block-code"${lang}><code>${escapeHtml(node.text || '')}</code></pre>`;
   }
   if (type === 'flashcard') {
     const data = node.data || {};
-    const front = escapeHtmlText(data.front ?? node.text ?? '');
-    const back = escapeHtmlText(data.back ?? '');
-    const hint = escapeHtmlText(data.hint ?? '');
+    const front = escapeHtml(data.front ?? node.text ?? '');
+    const back = escapeHtml(data.back ?? '');
+    const hint = escapeHtml(data.hint ?? '');
     return `<div class="block-flashcard"><div class="fc-q">Q: ${front}</div>`
       + (hint ? `<div class="fc-h">? ${hint}</div>` : '')
       + (back ? `<div class="fc-a">A: ${back}</div>` : '')
@@ -106,7 +94,7 @@ function exportBlockContentHtml(node, ordPath) {
       let tds = '';
       for (let c = 0; c < cols; c += 1) {
         const tag = c === 0 ? 'th' : 'td';
-        tds += `<${tag}>${escapeHtmlText(cells[`${c},${r}`] || '')}</${tag}>`;
+        tds += `<${tag}>${escapeHtml(cells[`${c},${r}`] || '')}</${tag}>`;
       }
       trs += `<tr>${tds}</tr>`;
     }
@@ -122,7 +110,7 @@ function exportBlockContentHtml(node, ordPath) {
   }
   if (type === 'ordered-list-item') {
     const marker = ordPath ? `${ordPath}.` : '1.';
-    return `<div class="block-content"><span class="list-marker">${escapeHtmlText(marker)}</span>`
+    return `<div class="block-content"><span class="list-marker">${escapeHtml(marker)}</span>`
       + `${inner || '<br>'}</div>`;
   }
   if (type === 'blockquote') {
@@ -150,7 +138,7 @@ function exportNodesHtml(nodes, ordPrefix = '') {
     const kids = node.children?.length
       ? `<div class="block-children">${exportNodesHtml(node.children, childPrefix)}</div>`
       : '';
-    const typeAttr = escapeHtmlAttr(node.type || 'paragraph');
+    const typeAttr = escapeHtml(node.type || 'paragraph');
     return `<div class="block-wrapper" data-block-type="${typeAttr}">${content}${kids}</div>`;
   }).join('\n');
 }
@@ -252,7 +240,7 @@ export async function loadExportFontFaceCss() {
 
 /** Build a full HTML document from an export tree ({ tree } from rowsToTree). */
 export function buildDocumentExportHtml({ title, tree, fontFaceCss = '' }) {
-  const esc = escapeHtmlText;
+  const esc = escapeHtml;
   const body = exportNodesHtml(tree || []);
   const css = fontFaceCss ? `${fontFaceCss}\n${EXPORT_HTML_BASE_CSS}` : EXPORT_HTML_BASE_CSS;
   return `<!doctype html><html lang="mn"><head><meta charset="utf-8">`
@@ -496,15 +484,6 @@ export function pickAndImportDocument({ parentId = null } = {}) {
 // ---------------------------------------------------------------------------
 // Full-library JSON snapshot (tree, spans, wiki/block-ref ids)
 // ---------------------------------------------------------------------------
-
-function blobToDataUrl(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
 
 function dataUrlToBlob(dataUrl) {
   const raw = String(dataUrl || '');
@@ -754,11 +733,6 @@ export async function importBackupFile(file) {
   return { count: importedDocIds.size };
 }
 
-/** Alias for importBackupFile. */
-export async function importAllBackup(file) {
-  return importBackupFile(file);
-}
-
 /** Open a file picker and restore a `.json` library backup. */
 export function pickAndRestoreBackup() {
   return new Promise((resolve, reject) => {
@@ -780,9 +754,4 @@ export function pickAndRestoreBackup() {
     document.body.append(input);
     input.click();
   });
-}
-
-/** Alias for pickAndRestoreBackup. */
-export function pickAndImportBackup() {
-  return pickAndRestoreBackup();
 }

@@ -42,17 +42,12 @@ export function firstSync() {
   return firstSyncPromise;
 }
 
-/** Hooks so open editors persist before pull and reload after remote changes. */
-const hooks = { beforePull: [], afterRemote: [] };
+/** Hooks so open editors persist before pull. */
+const hooks = { beforePull: [] };
 
 export function onBeforePull(fn) {
   hooks.beforePull.push(fn);
   return () => { hooks.beforePull = hooks.beforePull.filter((f) => f !== fn); };
-}
-
-export function onAfterRemoteApply(fn) {
-  hooks.afterRemote.push(fn);
-  return () => { hooks.afterRemote = hooks.afterRemote.filter((f) => f !== fn); };
 }
 
 async function runHooks(list, arg) {
@@ -177,7 +172,6 @@ async function pullNow() {
       emit('documents-changed', total.documentIds.size ? { documentIds: total.documentIds } : {});
     }
     if (total.documentIds.size) emit('blocks-changed', { documentIds: total.documentIds });
-    await runHooks(hooks.afterRemote, total);
   }
 
   toastConflicts(total.renames, total.skipped);
@@ -220,8 +214,7 @@ async function pushNow() {
       if (notices.length) {
         const renamedIds = new Set(renames.map((r) => r.entity_id || r['entity-id']).filter(Boolean));
         emit('documents-changed', renamedIds.size ? { documentIds: renamedIds } : {});
-        await runHooks(hooks.afterRemote, { documentIds: renamedIds, renames: notices });
-        toastRenames(notices);
+        toastConflicts(notices, []);
       }
     }
   }
@@ -250,10 +243,6 @@ function toastConflicts(renames, skipped) {
       kind: 'warn',
     });
   }
-}
-
-function toastRenames(renames) {
-  toastConflicts(renames, []);
 }
 
 export function push() {

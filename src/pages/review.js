@@ -24,17 +24,10 @@ import {
   undoFlashcardReview,
 } from '../services/flashcards.js';
 import { on } from '../events.js';
+import { docHref } from '../router.js';
 import { t } from '../i18n.js';
 import { toast } from '../ui/toast.js';
 import { h } from '../util.js';
-
-function cardSourceHref(card) {
-  const q = `?block=${encodeURIComponent(card.blockId)}`;
-  if (card.docType === 'daily' && card.docTitle) {
-    return `#/today/${encodeURIComponent(card.docTitle)}${q}`;
-  }
-  return `#/doc/${card.documentId}${q}`;
-}
 
 export function mountReview(container) {
   let allCards = []; // every non-suspended review item (source of truth for counters)
@@ -321,7 +314,7 @@ export function mountReview(container) {
     const metaHead = h('div', { class: 'review-card__meta' },
       h('a', {
         class: 'review-card__source',
-        href: cardSourceHref(card),
+        href: docHref({ id: card.documentId, type: card.docType, title: card.docTitle, blockId: card.blockId }),
         title: card.docTitle || t('untitled'),
       }, card.docTitle || t('untitled')),
       h('span', { class: `review-pill review-pill--${card.stage}` }, stageLabel),

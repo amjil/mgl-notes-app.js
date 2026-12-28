@@ -2,8 +2,8 @@
  * Bridge between IndexedDB `blocks` rows (Flutter/server format) and the
  * `block-editor` DOM tree.
  */
-import { canonicalJson } from '../util.js';
-import { clampSpans, htmlToRich, richToHtml } from './spans.js';
+import { canonicalJson, compareCellKeys } from '../util.js';
+import { htmlToRich, normalizeSpans, richToHtml } from './spans.js';
 
 export const UNSUPPORTED_TYPE = 'unsupported';
 
@@ -39,12 +39,6 @@ export function decodeDataJson(raw) {
   } catch {
     return {};
   }
-}
-
-function compareCellKeys(a, b) {
-  const [c1, r1] = String(a).split(',').map(Number);
-  const [c2, r2] = String(b).split(',').map(Number);
-  return c1 - c2 || r1 - r2;
 }
 
 function normalizeTableData(data) {
@@ -164,7 +158,7 @@ function hasKeys(obj) {
 
 function semanticDataSig(decoded, text) {
   const data = decoded && hasKeys(decoded.data) ? decoded.data : null;
-  const spans = clampSpans(text, decoded && decoded['content-spans']);
+  const spans = normalizeSpans(text, decoded && decoded['content-spans']);
   return canonicalJson({ data, spans });
 }
 

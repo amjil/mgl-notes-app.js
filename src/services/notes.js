@@ -7,7 +7,7 @@ import { decodeDataJson } from '../editor/bridge.js';
 import { tagTargetsFromText, wikiTargetsFromText } from '../editor/wiki.js';
 import { makeOperation } from '../sync/ops.js';
 import { emit } from '../events.js';
-import { newId, nowIso } from '../util.js';
+import { escapeRegExp, newId, nowIso } from '../util.js';
 import { deleteAsset } from './assets.js';
 
 function emitLocal(docId = null) {
@@ -15,10 +15,6 @@ function emitLocal(docId = null) {
   if (Array.isArray(docId)) docId.forEach((id) => id && documentIds.add(id));
   else if (docId) documentIds.add(docId);
   emit('local-change', { documentIds });
-}
-
-function escapeRegExp(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
@@ -462,10 +458,6 @@ async function purgeDocumentFromStore(s, docId, now, assetIds) {
   s.operations.put(makeOperation('document', docId, 'document_destroy', {}, now));
 }
 
-export async function destroyDocument(id) {
-  await destroyDocuments([id]);
-}
-
 /** Permanently destroy many documents (and descendants) in one transaction. */
 export async function destroyDocuments(ids) {
   const list = Array.from(ids || []).filter(Boolean);
@@ -553,27 +545,6 @@ export function collectOpenTasks(blocks, documents) {
         documentType: doc.type || 'normal',
       };
     });
-}
-
-export async function listOpenTasks() {
-  const [blocks, documents] = await Promise.all([getAll('blocks'), getAll('documents')]);
-  return collectOpenTasks(blocks, documents);
-}
-
-/** Toggle a todo checkbox (`block_check`), same payload as Flutter `block/check!`. */
-export async function checkBlock(blockId, checked) {
-  const now = nowIso();
-  const result = await transaction(['blocks', 'operations'], 'readwrite', async (s) => {
-    const blk = await req(s.blocks.get(blockId));
-    if (!blk || blk.deleted_at) return null;
-    const next = Boolean(checked);
-    if (Boolean(blk.checked) === next) return { documentId: blk.document_id, changed: false };
-    s.blocks.put({ ...blk, checked: next, updated_at: now });
-    s.operations.put(makeOperation('block', blockId, 'block_check', { checked: next }, now));
-    return { documentId: blk.document_id, changed: true };
-  });
-  if (result?.changed) emitLocal(result.documentId);
-  return Boolean(result?.changed);
 }
 
 const ROW_FIELDS = ['parent_id', 'type', 'text', 'checked', 'data_json', 'order_index'];

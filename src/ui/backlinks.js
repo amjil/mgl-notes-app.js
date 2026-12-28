@@ -4,12 +4,11 @@
  */
 import { portal } from 'mgl-common-ui';
 import { backlinksForTitle } from '../services/links.js';
-import { navigate } from '../router.js';
+import { docPath, navigate } from '../router.js';
 import { t } from '../i18n.js';
 import { mentionContext } from '../util/mention-context.js';
 import { h } from '../util.js';
 
-const DATE_TITLE = /^\d{4}-\d{2}-\d{2}$/;
 const MOBILE_MQ = '(max-width: 960px)';
 const SNIP_RADIUS = 8;
 
@@ -36,13 +35,7 @@ function groupMentions(rows) {
 }
 
 function openDoc(group) {
-  const first = group.mentions?.[0];
-  const blockQ = first?.blockId ? `?block=${encodeURIComponent(first.blockId)}` : '';
-  if (group.type === 'daily' || DATE_TITLE.test(group.title)) {
-    navigate(`/today/${encodeURIComponent(group.title)}${blockQ}`);
-  } else {
-    navigate(`/doc/${group.documentId}${blockQ}`);
-  }
+  navigate(docPath({ id: group.documentId, type: group.type, title: group.title, blockId: group.mentions?.[0]?.blockId }));
 }
 
 function renderContext(target, mention) {

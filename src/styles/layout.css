@@ -125,70 +125,279 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.22rem;
+  gap: 0.35rem;
   flex: 0 0 auto;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--app-line);
 }
 
-.app-rail__btn {
-  width: 1.85rem;
-  height: 1.85rem;
-  min-width: 1.85rem;
-  min-height: 1.85rem;
-  display: grid;
-  place-items: center;
+/* ---------- Profile avatar button + bottom-right connection dot ------- */
+
+.app-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-avatar-btn {
+  width: 2.3rem;
+  height: 2.3rem;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: 0.48rem;
-  background: transparent;
-  color: var(--app-muted);
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-}
-
-.app-rail__btn:hover {
-  background: color-mix(in srgb, var(--app-bg-3) 65%, transparent);
-  color: var(--app-text);
-}
-
-/* Nomio-style bordered IME toggle box */
-.app-rail__ime {
-  font-family: var(--app-font-mongol);
-  font-size: 15px;
-  border-color: var(--app-line-strong);
-  background: color-mix(in srgb, var(--app-bg-2) 70%, transparent);
-  color: var(--app-text);
-}
-
-.app-rail__ime.is-latin {
+  border: 2px solid var(--app-line-strong);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--app-accent), var(--app-accent-2));
+  color: #ffffff;
   font-family: var(--app-font-ui);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
 }
 
-.app-rail__logout:hover {
-  color: var(--app-danger);
-  background: var(--app-danger-soft);
+.app-avatar-btn:hover,
+.app-avatar-btn.is-active {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 2.5px var(--app-accent-soft);
 }
 
-.app-sync__dot {
-  width: 0.5rem;
-  height: 0.5rem;
+.app-avatar-btn:active {
+  transform: scale(0.94);
+}
+
+.app-avatar-inner {
+  width: 100%;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
+
+.app-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.app-avatar-mn {
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: mixed;
+  font-family: var(--app-font-mongol);
+  font-weight: 400;
+  font-size: 1.32em;
+  line-height: 1;
+}
+
+.app-avatar-status {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 0.72rem;
+  height: 0.72rem;
   border-radius: 50%;
-  background: var(--app-line-strong);
+  border: 2px solid var(--app-bg-2);
+  background: #16a34a;
+  pointer-events: none;
+  box-sizing: border-box;
   transition: background-color 200ms ease;
 }
 
-.app-sync[data-status="ok"] .app-sync__dot { background: var(--app-accent); }
-.app-sync[data-status="syncing"] .app-sync__dot {
+.app-avatar-status[data-status="ok"],
+.app-avatar-status[data-status="idle"],
+.app-profile-menu__conn-dot[data-status="ok"],
+.app-profile-menu__conn-dot[data-status="idle"] {
+  background: #16a34a;
+}
+
+.app-avatar-status[data-status="syncing"],
+.app-profile-menu__conn-dot[data-status="syncing"] {
   background: var(--app-accent-2);
   animation: app-pulse 1s ease-in-out infinite;
 }
-.app-sync[data-status="error"] .app-sync__dot { background: var(--app-danger); }
-.app-sync[data-status="offline"] .app-sync__dot { background: #9a9a9a; }
+
+.app-avatar-status[data-status="error"],
+.app-profile-menu__conn-dot[data-status="error"] {
+  background: var(--app-danger);
+}
+
+.app-avatar-status[data-status="offline"],
+.app-profile-menu__conn-dot[data-status="offline"] {
+  background: #94a3b8;
+}
 
 @keyframes app-pulse {
   50% { opacity: 0.35; }
+}
+
+/* ---------- Vertical-LR Profile Popup Menu (Nomio style) -------------- */
+
+.app-profile-menu.mn-overlay,
+.app-profile-menu {
+  position: fixed;
+  z-index: calc(var(--z-menu) + 5);
+  writing-mode: vertical-lr !important;
+  -webkit-writing-mode: vertical-lr !important;
+  text-orientation: mixed;
+  font-family: var(--app-font-mongol);
+  display: flex;
+  flex-direction: column; /* left -> right: header | items */
+  align-items: stretch;
+  gap: 0.55rem;
+  min-height: 9.5rem;
+  max-height: min(19rem, calc(var(--app-vh, 100dvh) - 2rem));
+  max-width: calc(100vw - 4.8rem);
+  padding: 0.7rem 0.55rem;
+  border-radius: 0.9rem;
+  background: var(--app-surface-elevated);
+  border: 1px solid var(--app-line-strong);
+  box-shadow: var(--app-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-sizing: border-box;
+  animation: app-pop-in 150ms var(--app-ease);
+}
+
+.app-profile-menu[hidden] {
+  display: none !important;
+}
+
+.app-profile-menu__head {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row; /* top -> bottom in vertical-lr */
+  align-items: center;
+  gap: 0.45rem;
+  padding-right: 0.5rem;
+  border-right: 1px solid var(--app-line);
+}
+
+.app-profile-menu__name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--app-text);
+  white-space: nowrap;
+}
+
+.app-profile-menu__name.is-sideways,
+.app-profile-menu__sub {
+  text-orientation: sideways;
+  font-family: var(--app-font-ui);
+  font-size: 12.5px;
+  color: var(--app-muted);
+  white-space: nowrap;
+}
+
+.app-profile-menu__sub.is-mn {
+  text-orientation: mixed;
+  font-family: var(--app-font-mongol);
+  font-size: 13px;
+}
+
+.app-profile-menu__sub[hidden] {
+  display: none;
+}
+
+.app-profile-menu__conn {
+  margin-inline-start: auto;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 12.5px;
+  color: var(--app-muted);
+  white-space: nowrap;
+}
+
+.app-profile-menu__conn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.app-profile-menu__conn-text.is-sideways,
+.app-profile-menu__label.is-sideways {
+  text-orientation: sideways;
+  font-family: var(--app-font-ui);
+  font-size: 12.5px;
+}
+
+.app-profile-menu__items {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column; /* items flow left -> right */
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.app-profile-menu__item {
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.42rem;
+  background: color-mix(in srgb, var(--app-bg-3) 48%, transparent);
+  color: var(--app-text);
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 130ms ease, color 130ms ease, transform 110ms ease;
+}
+
+.app-profile-menu__item[hidden] {
+  display: none;
+}
+
+.app-profile-menu__item svg,
+.app-profile-menu__glyph {
+  writing-mode: horizontal-tb;
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--app-font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.app-profile-menu__glyph.is-script {
+  writing-mode: vertical-lr;
+  font-family: var(--app-font-mongol);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.app-profile-menu__item:hover {
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.app-profile-menu__item:active {
+  transform: scale(0.95);
+}
+
+.app-profile-menu__item.is-danger {
+  color: var(--app-danger);
+}
+
+.app-profile-menu__item.is-danger:hover {
+  background: var(--app-danger-soft);
+  color: var(--app-danger);
 }
 
 .app-main {

@@ -17,7 +17,7 @@ import { confirmDialog } from '../ui/confirm.js';
 import { createBacklinksPanel } from '../ui/backlinks.js';
 import { toast } from '../ui/toast.js';
 import { isQuotaError } from '../db/idb.js';
-import { debounce, h, trapFocus } from '../util.js';
+import { debounce, h, shortDate, trapFocus } from '../util.js';
 import { mountNoteView } from './note-view.js';
 
 const TITLE_DEBOUNCE_MS = 600;
@@ -141,13 +141,6 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     } catch {
       return false;
     }
-  }
-
-  function shortDate(iso) {
-    if (!iso) return '';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '';
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
   let cachedKids = [];

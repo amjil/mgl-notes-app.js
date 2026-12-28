@@ -13,7 +13,7 @@
 import { cardStage } from '../services/flashcards.js';
 import { t } from '../i18n.js';
 import { dismissActiveComposition, isImeComposing } from '../ime/index.js';
-import { dateTitle } from '../util.js';
+import { dateTitle, handleVerticalArrowKey, readMultilineText } from '../util.js';
 
 const CSS = `
 .mgl-editor-scope .mgl-flashcard {
@@ -240,16 +240,6 @@ function dueBadgeText(card) {
   return String(state.due).slice(5); // MM-DD
 }
 
-function clean(el) {
-  if (!el) return '';
-  const clone = el.cloneNode(true);
-  clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
-  clone.querySelectorAll('div, p').forEach((node) => {
-    if (node.previousSibling) node.before('\n');
-  });
-  return clone.textContent.replace(/\u200b/g, '').replace(/\r\n/g, '\n').trim();
-}
-
 export function createFlashcardPlugin() {
   return {
     type: 'flashcard',
@@ -365,7 +355,7 @@ export function createFlashcardPlugin() {
           hintCol.col.hidden = false;
           setTool(hintBtn, true);
           hintCol.field.focus();
-        } else if (!clean(hintCol.field)) {
+        } else if (!readMultilineText(hintCol.field).trim()) {
           // Only collapse an empty hint; never silently discard typed text.
           hintCol.col.hidden = true;
           setTool(hintBtn, false);
@@ -406,9 +396,9 @@ export function createFlashcardPlugin() {
     },
     read(wrapper) {
       const card = wrapper.querySelector('.mgl-flashcard');
-      const front = clean(card?.querySelector('.fc-front'));
-      const back = clean(card?.querySelector('.fc-back'));
-      const hint = clean(card?.querySelector('.fc-hint'));
+      const front = readMultilineText(card?.querySelector('.fc-front')).trim();
+      const back = readMultilineText(card?.querySelector('.fc-back')).trim();
+      const hint = readMultilineText(card?.querySelector('.fc-hint')).trim();
       const data = { front, back };
       // Optional flags are only written when on, so turning them off removes them (see bridge.js).
       if (hint) data.hint = hint;
@@ -438,22 +428,7 @@ export function createFlashcardPlugin() {
         const field = e.target.closest?.('.mgl-flashcard__field');
         const card = field?.closest?.('.mgl-flashcard');
         if (!field || !card || !editorContent.contains(card)) return;
-        if (!e.altKey && !e.metaKey && !e.ctrlKey
-          && (e.key === 'ArrowUp' || e.key === 'ArrowDown'
-            || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-          const sel = window.getSelection();
-          if (sel && sel.rangeCount && typeof sel.modify === 'function') {
-            e.preventDefault();
-            e.stopPropagation();
-            const alter = e.shiftKey ? 'extend' : 'move';
-            const forward = e.key === 'ArrowDown' || e.key === 'ArrowRight';
-            const unit = (e.key === 'ArrowUp' || e.key === 'ArrowDown')
-              ? 'character'
-              : 'line';
-            sel.modify(alter, forward ? 'forward' : 'backward', unit);
-          }
-          return;
-        }
+        if (handleVerticalArrowKey(e)) return;
         if (e.key === 'Tab') {
           const fields = Array.from(card.querySelectorAll('.mgl-flashcard__field'))
             .filter((el) => !el.closest('[hidden]'));

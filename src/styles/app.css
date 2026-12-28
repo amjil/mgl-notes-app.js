@@ -352,6 +352,10 @@ textarea.mn-input {
   writing-mode: vertical-lr !important;
   -webkit-writing-mode: vertical-lr !important;
   text-orientation: mixed;
+  width: auto;
+  max-width: none;
+  height: auto;
+  min-height: 0;
   block-size: 2.6rem;
   inline-size: clamp(8rem, 36vh, 15rem);
   padding: 0.5rem;
@@ -621,12 +625,4 @@ textarea.mn-input {
   border-color: color-mix(in srgb, var(--app-accent) 45%, transparent);
   color: var(--app-accent);
   font-weight: 600;
-}
-
-/* Reset physical sizing on prompt vertical inputs to match search/title/settings inputs */
-.app-prompt__input.mn-input {
-  width: auto;
-  max-width: none;
-  height: auto;
-  min-height: 0;
 }

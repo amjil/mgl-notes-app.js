@@ -2,21 +2,12 @@ import { listTagsWithCounts, notesForTag } from '../services/links.js';
 import { attachFieldIme } from '../ime/index.js';
 import { appendHighlighted, fold } from '../search/text.js';
 import { on } from '../events.js';
+import { docHref } from '../router.js';
 import { t } from '../i18n.js';
 import { mentionContext } from '../util/mention-context.js';
 import { debounce, h } from '../util.js';
 
-const DATE_TITLE = /^\d{4}-\d{2}-\d{2}$/;
 const SNIP_RADIUS = 12;
-
-function openHref(group) {
-  const first = group.mentions?.[0];
-  const blockQ = first?.blockId ? `?block=${encodeURIComponent(first.blockId)}` : '';
-  if (group.type === 'daily' || DATE_TITLE.test(group.title)) {
-    return `#/today/${encodeURIComponent(group.title)}${blockQ}`;
-  }
-  return `#/doc/${group.documentId}${blockQ}`;
-}
 
 function snippetEl(tag, mention) {
   const ctx = mentionContext(mention.text, tag, 'tag', SNIP_RADIUS);
@@ -40,7 +31,7 @@ function noteCard(tag, group, filterQuery = '') {
   return h('article', {
     class: `doc-card search-card${group.type === 'daily' ? ' doc-card--daily' : ''}`,
   },
-    h('a', { class: 'doc-card__open search-card__open', href: openHref(group) },
+    h('a', { class: 'doc-card__open search-card__open', href: docHref({ id: group.documentId, type: group.type, title: group.title, blockId: group.mentions?.[0]?.blockId }) },
       titleEl,
       mention ? snippetEl(tag, mention) : null,
       group.mentions.length > 1

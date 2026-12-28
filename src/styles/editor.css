@@ -32,9 +32,6 @@
   --editor-font-size: calc(20px * var(--app-font-scale, 1));
   --editor-line-height: 1.88;
   --editor-ui-font: var(--app-font-ui);
-}
-
-.note-editor .mgl-editor-scope {
   height: 100%;
   min-height: 0;
   color: var(--app-text);
@@ -228,6 +225,10 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
   /* Chrome puts Mongolian vertical underlines on the left; Firefox on the right.
      Force right so both match traditional Mongolian typography. */
   text-underline-position: under right;
+  /* Exact horizontal width of one vertical-lr text column (font-size * line-height). */
+  --editor-col-w: calc(20px * var(--app-font-scale, 1) * 1.88);
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .note-editor .mgl-editor-scope .editor-content::-webkit-scrollbar {
@@ -320,11 +321,6 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
   overflow: visible;
 }
 
-/* Exact horizontal width of one vertical-lr text column (font-size * line-height). */
-.note-editor .mgl-editor-scope .editor-content {
-  --editor-col-w: calc(20px * var(--app-font-scale, 1) * 1.88);
-}
-
 /* Toggle & Callout: anchor markers to the first column when text wraps into multiple columns,
    and center the glyph inside that single column's width. */
 .note-editor .mgl-editor-scope .editor-content [data-block-type="toggle"] > .toggle-header {
@@ -370,11 +366,6 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
   padding: 0.45rem 0.65rem 0.45rem 0.7rem;
   margin-left: 0.25rem;
   color: var(--app-muted);
-}
-
-.note-editor .mgl-editor-scope .editor-content {
-  user-select: text;
-  -webkit-user-select: text;
 }
 
 .note-editor .mgl-editor-scope .editor-content .block-content,

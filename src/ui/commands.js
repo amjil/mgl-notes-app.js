@@ -6,7 +6,7 @@ import { portal } from 'mgl-common-ui';
 import { h, trapFocus } from '../util.js';
 import { t } from '../i18n.js';
 import { setTheme, theme } from '../prefs.js';
-import { navigate } from '../router.js';
+import { docPath, navigate } from '../router.js';
 import { syncNow } from '../sync/sync.js';
 import { attachFieldIme, dismissActiveComposition, toggleImeMode } from '../ime/index.js';
 import { createDocument, listDocuments } from '../services/notes.js';
@@ -68,11 +68,7 @@ let paletteReleaseTrap = () => {};
 let fieldIme = null;
 
 function openDoc(doc) {
-  if (doc.type === 'daily' && doc.title) {
-    navigate(`/today/${encodeURIComponent(doc.title)}`);
-  } else {
-    navigate(`/doc/${doc.id}`);
-  }
+  navigate(docPath(doc));
 }
 
 function commands() {

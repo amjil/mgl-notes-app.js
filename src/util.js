@@ -122,3 +122,55 @@ export function trapFocus(container) {
   container.addEventListener('keydown', onKeyDown);
   return () => container.removeEventListener('keydown', onKeyDown);
 }
+
+/** ISO timestamp -> YYYY-MM-DD (or '' when empty/invalid). */
+export function shortDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : dateTitle(d);
+}
+
+export function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Read plain multiline text from a contenteditable element, preserving <br>/<div>/<p> breaks. */
+export function readMultilineText(el) {
+  if (!el) return '';
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  clone.querySelectorAll('div, p').forEach((node) => {
+    if (node.previousSibling) node.before('\n');
+  });
+  return clone.textContent.replace(/\u200b/g, '').replace(/\r\n/g, '\n');
+}
+
+export function compareCellKeys(a, b) {
+  const [c1, r1] = String(a).split(',').map(Number);
+  const [c2, r2] = String(b).split(',').map(Number);
+  return c1 - c2 || r1 - r2;
+}
+
+/** Map physical arrow keys to vertical-lr caret movement inside table cells / flashcards. */
+export function handleVerticalArrowKey(e) {
+  if (e.altKey || e.metaKey || e.ctrlKey) return false;
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return false;
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || typeof sel.modify !== 'function') return false;
+  e.preventDefault();
+  e.stopPropagation();
+  const alter = e.shiftKey ? 'extend' : 'move';
+  const forward = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+  const unit = (e.key === 'ArrowUp' || e.key === 'ArrowDown') ? 'character' : 'line';
+  sel.modify(alter, forward ? 'forward' : 'backward', unit);
+  return true;
+}

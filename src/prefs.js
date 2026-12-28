@@ -2,7 +2,7 @@
  * Lightweight UI preferences (localStorage). Applied as CSS vars / IME defaults.
  */
 import { applyLocale } from './i18n.js';
-import { setImeMode, imeMode } from './ime/index.js';
+import { setImeMode } from './ime/index.js';
 
 const FONT_KEY = 'mgl.fontScale';
 const IME_KEY = 'mgl.imeDefault';
