@@ -113,7 +113,7 @@ export function createShell({ onLogout }) {
   }, h('span', { class: 'app-rail__label' }, item.label())));
 
   // ---------------------------------------------------------------------------
-  // Profile avatar button + bottom-right connection/sync status dot + popup menu
+  // Profile button + bottom-right connection status dot + Nomio-style popover
   // ---------------------------------------------------------------------------
   let menuOpen = false;
   let syncState = navigator.onLine === false ? 'offline' : 'idle';
@@ -136,7 +136,6 @@ export function createShell({ onLogout }) {
 
   const avatarWrap = h('div', { class: 'app-avatar-wrap' }, avatarBtn, statusDot);
 
-  // Popup header elements
   const menuNameEl = h('span', { class: 'app-profile-menu__name' });
   const menuSubEl = h('span', { class: 'app-profile-menu__sub' });
   const menuConnDot = h('span', {
@@ -150,7 +149,7 @@ export function createShell({ onLogout }) {
     h('span', { class: 'app-profile-menu__conn' }, menuConnDot, menuConnText),
   );
 
-  // Menu Item 1: IME mode cycle (keeps menu open so user can step MN -> Lat -> System)
+  // 1. IME mode toggle (cycles MN -> Latin -> System without closing menu)
   const imeGlyph = h('span', { class: 'app-profile-menu__glyph' });
   const imeLabel = h('span', { class: 'app-profile-menu__label' });
   const imeItem = h('button', {
@@ -164,18 +163,15 @@ export function createShell({ onLogout }) {
   const renderIme = (mode) => {
     imeGlyph.textContent = mode === 'mongol' ? 'ᠮ' : mode === 'latin' ? 'A' : '⌨';
     imeGlyph.classList.toggle('is-script', mode === 'mongol');
-    imeLabel.textContent = mode === 'mongol'
-      ? t('langMn')
-      : mode === 'latin'
-        ? 'Latin'
-        : t('imeSystem');
-    imeLabel.classList.toggle('is-sideways', !isMongolian(imeLabel.textContent));
+    const text = mode === 'mongol' ? t('langMn') : mode === 'latin' ? 'Latin' : t('imeSystem');
+    imeLabel.textContent = text;
+    imeLabel.classList.toggle('is-sideways', !isMongolian(text));
     imeItem.title = mode === 'system' ? t('imeSystem') : t('imeToggle');
   };
   renderIme(imeMode());
   offs.push(onImeModeChange(renderIme));
 
-  // Menu Item 2: Command palette
+  // 2. Command palette
   const cmdItem = h('button', {
     type: 'button',
     role: 'menuitem',
@@ -192,7 +188,7 @@ export function createShell({ onLogout }) {
     }, t('commands')),
   );
 
-  // Menu Item 3: Manual sync trigger
+  // 3. Sync now
   const syncItem = h('button', {
     type: 'button',
     role: 'menuitem',
@@ -212,7 +208,7 @@ export function createShell({ onLogout }) {
     }, t('sync')),
   );
 
-  // Menu Item 4: Install PWA (visible only when install prompt is available)
+  // Optional: Install PWA (only visible when install prompt is available)
   const installItem = h('button', {
     type: 'button',
     role: 'menuitem',
@@ -237,7 +233,7 @@ export function createShell({ onLogout }) {
     installItem.hidden = !available;
   }));
 
-  // Menu Item 5: Logout
+  // 4. Logout
   const logoutItem = h('button', {
     type: 'button',
     role: 'menuitem',
@@ -301,14 +297,16 @@ export function createShell({ onLogout }) {
     menuSubEl.hidden = !sub;
     menuSubEl.classList.toggle('is-mn', isMongolian(sub));
 
-    syncAvatarTitle();
+    syncStatusUI();
   }
 
-  function syncAvatarTitle() {
-    const user = currentUser();
-    const name = userDisplayName(user);
+  function syncStatusUI() {
+    const name = userDisplayName(currentUser());
     const statusText = statusLabelOf(syncState);
-    const detail = syncErrorMsg && syncState === 'error' ? `${statusText}: ${syncErrorMsg}` : statusText;
+    const detail = syncErrorMsg && syncState === 'error'
+      ? `${statusText}: ${syncErrorMsg}`
+      : statusText;
+
     avatarBtn.title = `${name} · ${detail}`;
     avatarBtn.setAttribute('aria-label', avatarBtn.title);
     menuConnText.textContent = statusText;
@@ -321,7 +319,7 @@ export function createShell({ onLogout }) {
     syncErrorMsg = message || '';
     statusDot.dataset.status = syncState;
     menuConnDot.dataset.status = syncState;
-    syncAvatarTitle();
+    syncStatusUI();
   }
 
   renderUser();
@@ -344,10 +342,12 @@ export function createShell({ onLogout }) {
   function positionMenu() {
     const rect = avatarWrap.getBoundingClientRect();
     const vh = window.visualViewport?.height ?? window.innerHeight;
+    const vw = window.visualViewport?.width ?? window.innerWidth;
     const left = Math.max(8, Math.round(rect.right + 10));
     const bottom = Math.max(10, Math.round(vh - rect.bottom));
     menu.style.left = `${left}px`;
     menu.style.bottom = `${bottom}px`;
+    menu.style.maxWidth = `${Math.max(140, Math.round(vw - left - 12))}px`;
   }
 
   function closeMenu() {
@@ -381,14 +381,16 @@ export function createShell({ onLogout }) {
   };
   document.addEventListener('pointerdown', onDocPointerDown, true);
   window.addEventListener('resize', onMenuResize);
+  window.visualViewport?.addEventListener('resize', onMenuResize);
   offs.push(() => {
     document.removeEventListener('pointerdown', onDocPointerDown, true);
     window.removeEventListener('resize', onMenuResize);
+    window.visualViewport?.removeEventListener('resize', onMenuResize);
     menu.remove();
   });
 
   // ---------------------------------------------------------------------------
-  // Rail & Drawer chrome
+  // Rail & Mobile Drawer
   // ---------------------------------------------------------------------------
   const rail = h('aside', { class: 'app-rail mn-rail' },
     brand,

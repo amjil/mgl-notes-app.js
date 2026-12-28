@@ -37,7 +37,7 @@ import { mountSettings } from './pages/settings.js';
 import { mountReview } from './pages/review.js';
 import { mountImeDev } from './pages/ime-dev.js';
 import { applyPrefs } from './prefs.js';
-import { initPwa } from './pwa.js';
+import { initPwa, isStandalone } from './pwa.js';
 import { clearAssetUrlCache } from './services/assets.js';
 
 const app = document.getElementById('app');
@@ -69,7 +69,11 @@ window.addEventListener('unhandledrejection', (event) => {
 initVisualViewport();
 trackImeKeyboard();
 applyPrefs();
-initPwa();
+initPwa({
+  onBeforeReload: async () => {
+    await unmountCurrent();
+  },
+});
 installCommandShortcuts();
 install({ selector: '.mn-surface', keyboard: false, drag: false, historySwipe: false });
 
@@ -86,6 +90,8 @@ const PAGES = {
   doc: mountEditor,
   ...(import.meta.env.DEV ? { 'ime-dev': mountImeDev } : {}),
 };
+
+const LAST_ROUTE_KEY = 'mgl.lastRoute';
 
 let shell = null;
 let current = null;
@@ -203,6 +209,11 @@ async function render(route) {
   }
   current = page;
   shell.placeMenu();
+  if (route.name !== 'login' && route.name !== 'register') {
+    try {
+      localStorage.setItem(LAST_ROUTE_KEY, route.path);
+    } catch { /* ignore */ }
+  }
 }
 
 onRoute(render);
@@ -224,4 +235,12 @@ on('locale-changed', async () => {
   await render(parseRoute());
 });
 
+if (isStandalone() && (!location.hash || location.hash === '#' || location.hash === '#/')) {
+  try {
+    const saved = (localStorage.getItem(LAST_ROUTE_KEY) || '').trim();
+    if (saved.startsWith('/') && !saved.startsWith('//') && !saved.startsWith('/login')) {
+      history.replaceState(null, '', `#${saved}`);
+    }
+  } catch { /* ignore */ }
+}
 render(parseRoute());

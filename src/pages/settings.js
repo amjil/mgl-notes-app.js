@@ -14,7 +14,7 @@ import {
   theme,
 } from '../prefs.js';
 import { attachFieldIme, commitPending, dismissOwnedIme, resetImeProvider } from '../ime/index.js';
-import { canInstall, onInstallAvailable, promptInstall } from '../pwa.js';
+import { canInstall, isIosSafari, isStandalone, onInstallAvailable, promptInstall } from '../pwa.js';
 import { exportAllBackup, pickAndRestoreBackup } from '../services/export.js';
 import { toast } from '../ui/toast.js';
 import { h } from '../util.js';
@@ -105,15 +105,20 @@ export function mountSettings(container) {
     }
   }
 
+  const standalone = isStandalone();
+  const installHint = !standalone && isIosSafari()
+    ? 'Safari: Share → Add to Home Screen'
+    : null;
+
   const installBtn = h('button', {
     type: 'button',
     class: 'btn btn--primary',
-    disabled: !canInstall(),
+    disabled: standalone || !canInstall(),
     onclick: async () => {
       const ok = await promptInstall();
       if (ok) toast(t('installDone'));
     },
-  }, t('installApp'));
+  }, standalone ? t('installDone') : t('installApp'));
 
   const offInstall = onInstallAvailable((available) => {
     installBtn.disabled = !available;
@@ -191,7 +196,7 @@ export function mountSettings(container) {
         row(t('theme'), themeSelect),
         row(t('dailyTemplate'), templateInput),
         row(t('storageUsage'), h('div', { class: 'settings__control' }, storageStatusEl, pendingStatusEl), null, 'div'),
-        row(t('installApp'), installBtn),
+        row(t('installApp'), installBtn, installHint),
         row(`${t('exportAll')} / ${t('import')}`, h('div', { class: 'page-head__group' }, backupBtn, restoreBackupBtn), null, 'div'),
         h('div', { class: 'settings__actions' }, saveBtn))));
 

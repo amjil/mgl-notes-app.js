@@ -626,3 +626,64 @@ textarea.mn-input {
   color: var(--app-accent);
   font-weight: 600;
 }
+
+/* ---------- PWA Offline / Update Banner ------------------------------- */
+
+.app-pwa-banner.mn-overlay,
+.app-pwa-banner {
+  position: fixed;
+  left: calc(var(--app-rail-w) + 1rem);
+  bottom: calc(1rem + var(--app-ime-kb, 0px) + var(--app-ime-cand, 0px) + env(safe-area-inset-bottom, 0px));
+  z-index: calc(var(--z-toast) + 2);
+  writing-mode: horizontal-tb !important;
+  -webkit-writing-mode: horizontal-tb !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.75rem;
+  background: var(--app-surface-elevated);
+  border: 1px solid var(--app-line-strong);
+  color: var(--app-text);
+  font-family: var(--app-font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--app-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.app-pwa-banner[hidden] {
+  display: none !important;
+}
+
+.app-pwa-banner.is-offline {
+  background: #8a3a22;
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.app-pwa-btn {
+  padding: 0.25rem 0.55rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--app-line-strong);
+  background: var(--app-bg-2);
+  color: var(--app-text);
+  font: 600 12px/1.2 var(--app-font-ui);
+  cursor: pointer;
+}
+
+.app-pwa-btn.primary {
+  background: var(--app-accent);
+  border-color: transparent;
+  color: var(--app-on-accent);
+}
+
+@media (max-width: 960px) {
+  .app-pwa-banner.mn-overlay,
+  .app-pwa-banner {
+    left: calc(0.75rem + env(safe-area-inset-left, 0px));
+    right: calc(0.75rem + env(safe-area-inset-right, 0px));
+    justify-content: space-between;
+  }
+}

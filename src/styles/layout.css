@@ -127,11 +127,11 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   align-items: center;
   gap: 0.35rem;
   flex: 0 0 auto;
-  padding-top: 0.45rem;
+  padding-top: 0.5rem;
   border-top: 1px solid var(--app-line);
 }
 
-/* ---------- Profile avatar button + bottom-right connection dot ------- */
+/* ---------- Profile avatar button + bottom-right status dot ----------- */
 
 .app-avatar-wrap {
   position: relative;
@@ -141,8 +141,8 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
 }
 
 .app-avatar-btn {
-  width: 2.3rem;
-  height: 2.3rem;
+  width: 2.35rem;
+  height: 2.35rem;
   padding: 0;
   border: 2px solid var(--app-line-strong);
   border-radius: 50%;
@@ -156,6 +156,7 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: border-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
 }
 
@@ -218,7 +219,7 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
 
 .app-avatar-status[data-status="syncing"],
 .app-profile-menu__conn-dot[data-status="syncing"] {
-  background: var(--app-accent-2);
+  background: #f59e0b;
   animation: app-pulse 1s ease-in-out infinite;
 }
 
@@ -233,7 +234,7 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
 }
 
 @keyframes app-pulse {
-  50% { opacity: 0.35; }
+  50% { opacity: 0.38; }
 }
 
 /* ---------- Vertical-LR Profile Popup Menu (Nomio style) -------------- */
@@ -252,7 +253,6 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   gap: 0.55rem;
   min-height: 9.5rem;
   max-height: min(19rem, calc(var(--app-vh, 100dvh) - 2rem));
-  max-width: calc(100vw - 4.8rem);
   padding: 0.7rem 0.55rem;
   border-radius: 0.9rem;
   background: var(--app-surface-elevated);
@@ -353,6 +353,7 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   gap: 0.45rem;
   cursor: pointer;
   white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color 130ms ease, color 130ms ease, transform 110ms ease;
 }
 

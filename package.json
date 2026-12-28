@@ -17,10 +17,17 @@
     "block-editor": "file:../block-editor.js",
     "flexsearch": "^0.8.212",
     "mgl-common-ui": "file:../mgl-common-ui.js",
-    "mgl-web-ime": "file:../mgl-web-ime.js"
+    "mgl-web-ime": "file:../mgl-web-ime.js",
+    "workbox-cacheable-response": "^7.4.1",
+    "workbox-core": "^7.4.1",
+    "workbox-expiration": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1",
+    "workbox-strategies": "^7.4.1"
   },
   "devDependencies": {
     "jsdom": "^26.1.0",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }
