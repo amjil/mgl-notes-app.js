@@ -37,8 +37,10 @@ import { debounce, newId, normalizeMongolianText } from '../util.js';
 const PERSIST_DEBOUNCE_MS = 2000;
 const DECORATE_MS = 120;
 
-export function createEditorSession(host, documentId, { focusBlockId = null } = {}) {
+export function createEditorSession(host, documentId, { focusBlockId = null, initialReadOnly = false } = {}) {
+  let readOnly = Boolean(initialReadOnly);
   host.classList.add('note-editor');
+  host.classList.toggle('is-readonly', readOnly);
   const editor = createBlockEditor(host, {
     mode: 'notes',
     showPrint: false,
@@ -70,7 +72,6 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
   let chain = Promise.resolve();
   let destroyed = false;
   let loaded = false;
-  let readOnly = false;
   let pendingFocus = focusBlockId || null;
   let lastErrorToastAt = 0;
   let pendingRemoteReload = false;
@@ -208,7 +209,7 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
       wrapper.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     }
     const target = wrapper.querySelector(':scope > .block-content');
-    if (target && target.isContentEditable) {
+    if (!readOnly && target && target.isContentEditable) {
       target.focus({ preventScroll: true });
       const range = document.createRange();
       range.selectNodeContents(target);
@@ -432,11 +433,22 @@ export function createEditorSession(host, documentId, { focusBlockId = null } = 
     host.classList.toggle('is-readonly', readOnly);
     const toolbar = host.querySelector('.toolbar');
     if (toolbar) toolbar.hidden = readOnly;
+    editor.setReadOnly(readOnly);
+    host.querySelectorAll('.mgl-cell, .mgl-flashcard__field, .mgl-code-block__pre').forEach((el) => {
+      el.setAttribute('contenteditable', readOnly ? 'false' : 'true');
+    });
+    host.querySelectorAll('.mgl-code-block__lang').forEach((el) => {
+      el.readOnly = readOnly;
+    });
     if (readOnly) {
       selBar.hide();
       blockSel.clear();
+      dismissOwnedIme();
+      if (host.contains(document.activeElement)) {
+        document.activeElement?.blur?.();
+      }
     }
-    editor.setReadOnly(readOnly);
+    imeHandle.refresh();
   }
 
   const ready = load();

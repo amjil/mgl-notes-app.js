@@ -9,7 +9,7 @@ import { pickAndImportDocument } from '../services/export.js';
 import { on } from '../events.js';
 import { docHref, navigate } from '../router.js';
 import { t } from '../i18n.js';
-import { attachFieldIme } from '../ime/index.js';
+import { attachFieldIme, dismissOwnedIme } from '../ime/index.js';
 import { searchNotes } from '../search/index.js';
 import { appendHighlighted } from '../search/text.js';
 import { confirmDialog } from '../ui/confirm.js';
@@ -68,7 +68,7 @@ export function mountDocuments(container, { query = {}, name } = {}) {
     class: 'btn btn--primary',
     onclick: async () => {
       const doc = await createDocument({ title: '', type: 'normal' });
-      navigate(`/doc/${doc.id}`);
+      navigate(`/doc/${doc.id}?edit=1`);
     },
   }, `＋ ${t('newDocument')}`);
 
@@ -133,6 +133,7 @@ export function mountDocuments(container, { query = {}, name } = {}) {
 
   function syncSearchToggle() {
     if (!searchToggleBtn) return;
+    searchToggleBtn.hidden = searchOpen;
     searchToggleBtn.classList.toggle('is-active', searchOpen);
     searchToggleBtn.setAttribute('aria-expanded', searchOpen ? 'true' : 'false');
   }
@@ -151,6 +152,8 @@ export function mountDocuments(container, { query = {}, name } = {}) {
     searchFloat.hidden = true;
     head.classList.remove('is-search-open');
     syncSearchToggle();
+    dismissOwnedIme();
+    searchInput.blur();
     const hadQuery = searchInput.value.trim();
     searchInput.value = '';
     stripHashQueryParam('search');
@@ -288,7 +291,7 @@ export function mountDocuments(container, { query = {}, name } = {}) {
           e.preventDefault();
           e.stopPropagation();
           const child = await createDocument({ title: '', type: 'normal', parentId: doc.id });
-          navigate(`/doc/${child.id}`);
+          navigate(`/doc/${child.id}?edit=1`);
         },
       }, '＋')
       : null;

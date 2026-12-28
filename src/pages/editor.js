@@ -37,6 +37,14 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     return { destroy() {} };
   }
 
+  const initialReading = query.edit !== '1';
+  if (query.edit === '1') {
+    const paramsObj = new URLSearchParams(location.hash.split('?')[1] || '');
+    paramsObj.delete('edit');
+    const qs = paramsObj.toString();
+    history.replaceState(null, '', `#/doc/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`);
+  }
+
   let alive = true;
   let deleted = false;
   let dismissSubdocIndex = false;
@@ -112,6 +120,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     class: 'mn-input note-title',
     type: 'text',
     value: doc.title || '',
+    readonly: initialReading,
     placeholder: t('titlePlaceholder'),
     'aria-label': t('titlePlaceholder'),
     spellcheck: 'false',
@@ -184,16 +193,21 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
   const readBtn = h('button', {
     type: 'button',
     class: 'btn btn--ghost note-read-btn',
-    title: t('readingMode'),
+    title: initialReading ? t('exitReading') : t('readingMode'),
     onclick: () => {
       if (!view) return;
       view.setReading(!view.isReading());
     },
-  }, t('readingMode'));
+  }, initialReading ? t('exitReading') : t('readingMode'));
 
   const syncReadButton = (isReading) => {
     readBtn.textContent = isReading ? t('exitReading') : t('readingMode');
     readBtn.title = readBtn.textContent;
+    input.readOnly = isReading;
+    if (isReading && document.activeElement === input) {
+      input.blur();
+    }
+    titleIme?.refresh?.();
   };
 
   const more = h('details', { class: 'note-more' },
@@ -205,7 +219,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         onclick: async () => {
           more.open = false;
           const child = await createDocument({ title: '', type: 'normal', parentId: id });
-          navigate(`/doc/${child.id}`);
+          navigate(`/doc/${child.id}?edit=1`);
         },
       }, t('newSubDocument')),
       h('button', {
@@ -336,7 +350,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
         title: t('newSubDocument'),
         onclick: async () => {
           const child = await createDocument({ title: '', type: 'normal', parentId: id });
-          navigate(`/doc/${child.id}`);
+          navigate(`/doc/${child.id}?edit=1`);
         },
       }, '＋'));
 
@@ -349,6 +363,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
           onclick: () => {
             dismissSubdocIndex = true;
             subdocIndexEl.hidden = true;
+            view?.setReading(false);
             view?.session?.focus?.();
           },
         }, t('exitReading')),
@@ -357,7 +372,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
           class: 'btn btn--ghost',
           onclick: async () => {
             const child = await createDocument({ title: '', type: 'normal', parentId: id });
-            navigate(`/doc/${child.id}`);
+            navigate(`/doc/${child.id}?edit=1`);
           },
         }, `＋ ${t('newSubDocument')}`)),
       h('div', { class: 'doc-list note-subdoc-index__list' },
@@ -385,6 +400,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     head,
     documentId: id,
     focusBlockId: query.block || null,
+    initialReading,
     onReadingChange: syncReadButton,
   });
   const editorHost = container.querySelector('.note-view__editor');
@@ -431,7 +447,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
   view.session.ready.then(async () => {
     if (!alive) return;
     await refreshChildren();
-    if (alive && !doc.title && !cachedKids.length) input.focus();
+    if (alive && !view.isReading() && !doc.title && !cachedKids.length) input.focus();
   });
 
   return {

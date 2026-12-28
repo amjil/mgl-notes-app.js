@@ -38,7 +38,7 @@ export async function openOrCreateByTitle(title) {
   }
 
   const doc = await createDocument({ title: clean, type: 'normal' });
-  navigate(docPath({ id: doc.id, type: doc.type, title: doc.title }));
+  navigate(`/doc/${doc.id}?edit=1`);
   return doc.id;
 }
 

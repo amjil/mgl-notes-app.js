@@ -92,7 +92,7 @@ function commands() {
       label: t('newDocument'),
       run: async () => {
         const doc = await createDocument({ title: '', type: 'normal' });
-        navigate(`/doc/${doc.id}`);
+        navigate(`/doc/${doc.id}?edit=1`);
       },
     },
     {
@@ -276,7 +276,7 @@ export function installCommandShortcuts() {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
       e.preventDefault();
-      void createDocument({ title: '', type: 'normal' }).then((doc) => navigate(`/doc/${doc.id}`));
+      void createDocument({ title: '', type: 'normal' }).then((doc) => navigate(`/doc/${doc.id}?edit=1`));
       return;
     }
     if (mod && (e.key === '/' || e.key === '?')) {

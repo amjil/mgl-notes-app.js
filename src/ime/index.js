@@ -106,10 +106,19 @@ function isTargetFocused(target) {
   return Boolean(target && (target === active || target.contains?.(active)));
 }
 
+function isReadOnlyContext(target, focusEl = null) {
+  if (target?.closest?.('.is-readonly, .is-reading')) return true;
+  if (focusEl?.closest?.('.is-readonly, .is-reading')) return true;
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+    return Boolean(target.readOnly || target.disabled);
+  }
+  return false;
+}
+
 function applyModeToInstance(ime, mode) {
   const target = ime.targetEl;
   const mobile = preferVirtualIme();
-  if (mode === 'system') {
+  if (mode === 'system' || isReadOnlyContext(target)) {
     ime.disable();
     if (mobile) ime.setKeyboardMode('system');
     dismissVirtualIme(ime);
@@ -264,22 +273,62 @@ export function dismissOwnedIme() {
   }
 }
 
+const TAP_SLOP_PX = 10;
+const TAP_MAX_MS = 450;
+const DRAG_COOLDOWN_MS = 350;
+const NON_TYPING_SEL = [
+  'button',
+  'a',
+  'input[type="checkbox"]',
+  'input[type="radio"]',
+  '.toggle-arrow',
+  '.list-marker',
+  '.callout-icon',
+  '.mgl-image',
+  '.mgl-bookmark',
+  '.resize-handle',
+  '.mgl-table-bar',
+  '.mgl-table-col-resizer',
+  '.mgl-table-row-resizer',
+  '.mgl-flashcard__rail',
+  '.wiki-link',
+  '.wiki-tag',
+  '.wiki-block-ref',
+  '[data-mgl-control]',
+].join(', ');
+
 /**
- * Show this instance's keyboard while its field is focused; hide others.
- * `keepSelector` marks chrome (toolbar buttons) whose taps must not close it.
+ * Show this instance's keyboard only on an intentional tap (never on scroll/drag
+ * or long-press selection) or programmatic focus.
  */
 function attachVirtualKeyboard(ime, { keepSelector = '' } = {}) {
   const target = ime.targetEl;
   const mobile = preferVirtualIme();
   if (ime.keyboardMode === 'virtual') ime.hideKeyboard();
-  let claimedAt = 0;
 
-  const onTargetFocus = (e) => {
-    const focusEl = e?.target instanceof HTMLElement ? e.target : document.activeElement;
-    if (focusEl?.closest?.('.mgl-code-block')) {
+  let claimedAt = 0;
+  let lastDragAt = 0;
+  let gesture = null;
+
+  const isDragSuppressed = () => Boolean(gesture) || (performance.now() - lastDragAt) < DRAG_COOLDOWN_MS;
+
+  const hasRangeSelection = () => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount || !target) return false;
+    return target.contains(sel.anchorNode) || target.contains(sel.focusNode);
+  };
+
+  const claim = (focusEl = document.activeElement) => {
+    const el = focusEl instanceof HTMLElement ? focusEl : document.activeElement;
+    if (isReadOnlyContext(target, el)) {
       dismissVirtualIme(ime);
       if (owner === ime) owner = null;
-      restoreNativeKeyboard(focusEl);
+      return;
+    }
+    if (el?.closest?.('.mgl-code-block')) {
+      dismissVirtualIme(ime);
+      if (owner === ime) owner = null;
+      restoreNativeKeyboard(el);
       return;
     }
     if (currentMode === 'system' || !ime.core?.state?.enabled) {
@@ -306,8 +355,109 @@ function attachVirtualKeyboard(ime, { keepSelector = '' } = {}) {
     owner = null;
   };
 
-  target?.addEventListener('focusin', onTargetFocus);
-  target?.addEventListener('pointerdown', onTargetFocus);
+  const onTargetFocusIn = (e) => {
+    const focusEl = e?.target instanceof HTMLElement ? e.target : document.activeElement;
+    if (isReadOnlyContext(target, focusEl)) {
+      dismissVirtualIme(ime);
+      if (owner === ime) owner = null;
+      return;
+    }
+    if (focusEl?.closest?.('.mgl-code-block')) {
+      dismissVirtualIme(ime);
+      if (owner === ime) owner = null;
+      restoreNativeKeyboard(focusEl);
+      return;
+    }
+    // Mobile touch/pen: defer keyboard opening to pointerup so drags never trigger it.
+    if (mobile && isDragSuppressed()) {
+      if (owner !== ime) dismissVirtualIme(ime);
+      return;
+    }
+    claim(focusEl);
+  };
+
+  const onTargetPointerDown = (e) => {
+    if (!mobile || ime.keyboardMode !== 'virtual') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const hitEl = e.target instanceof HTMLElement ? e.target : target;
+    if (isReadOnlyContext(target, hitEl)) return;
+    if (hitEl?.closest?.('.mgl-code-block')) {
+      dismissVirtualIme(ime);
+      if (owner === ime) owner = null;
+      restoreNativeKeyboard(hitEl);
+      return;
+    }
+    if (hitEl?.closest?.(NON_TYPING_SEL)) return;
+
+    // Multi-touch (e.g. pinch) cancels any pending tap gesture.
+    if (gesture && gesture.id !== e.pointerId) {
+      gesture = null;
+      lastDragAt = performance.now();
+      return;
+    }
+
+    const scroller = target?.closest?.('.editor-content, .mn-surface') || target;
+    gesture = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      downAt: performance.now(),
+      scrollLeft: scroller?.scrollLeft || 0,
+      scrollTop: scroller?.scrollTop || 0,
+      scroller,
+      hitEl,
+      moved: false,
+    };
+  };
+
+  const onWinPointerMove = (e) => {
+    if (!gesture || e.pointerId !== gesture.id) return;
+    const dist = Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y);
+    const dxScroll = Math.abs((gesture.scroller?.scrollLeft || 0) - gesture.scrollLeft);
+    const dyScroll = Math.abs((gesture.scroller?.scrollTop || 0) - gesture.scrollTop);
+    if (dist > TAP_SLOP_PX || dxScroll > 4 || dyScroll > 4) {
+      gesture.moved = true;
+      lastDragAt = performance.now();
+    }
+  };
+
+  const onWinPointerUp = (e) => {
+    if (!gesture || e.pointerId !== gesture.id) return;
+    const g = gesture;
+    gesture = null;
+
+    const dxScroll = Math.abs((g.scroller?.scrollLeft || 0) - g.scrollLeft);
+    const dyScroll = Math.abs((g.scroller?.scrollTop || 0) - g.scrollTop);
+    const elapsed = performance.now() - g.downAt;
+
+    if (g.moved || dxScroll > 4 || dyScroll > 4) {
+      lastDragAt = performance.now();
+      return;
+    }
+    if (elapsed >= TAP_MAX_MS || hasRangeSelection()) return;
+
+    claim(g.hitEl);
+  };
+
+  const onWinPointerCancel = (e) => {
+    if (!gesture || e.pointerId !== gesture.id) return;
+    gesture = null;
+    lastDragAt = performance.now();
+    if (owner !== ime) dismissVirtualIme(ime);
+  };
+
+  const onTargetScroll = () => {
+    if (!gesture) return;
+    gesture.moved = true;
+    lastDragAt = performance.now();
+  };
+
+  // Guard against MglIME internally opening the virtual keyboard during scroll/read-only.
+  const onKbShowGuard = () => {
+    if (isReadOnlyContext(target) || (mobile && owner !== ime && isDragSuppressed())) {
+      dismissVirtualIme(ime);
+    }
+  };
 
   const onKeyPointer = (e) => e.preventDefault();
   const onDocPointer = (e) => {
@@ -322,18 +472,31 @@ function attachVirtualKeyboard(ime, { keepSelector = '' } = {}) {
     release();
   };
 
+  target?.addEventListener('focusin', onTargetFocusIn);
   if (mobile) {
+    target?.addEventListener('pointerdown', onTargetPointerDown, { passive: true });
+    target?.addEventListener('scroll', onTargetScroll, { passive: true, capture: true });
+    window.addEventListener('pointermove', onWinPointerMove, { passive: true });
+    window.addEventListener('pointerup', onWinPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onWinPointerCancel, { passive: true });
+    ime.keyboardEl?.addEventListener('mgl-ime-keyboard-show', onKbShowGuard);
     ime.keyboardEl?.addEventListener('pointerdown', onKeyPointer);
     ime.keyboardEl?.addEventListener('mousedown', onKeyPointer);
     document.addEventListener('pointerdown', onDocPointer, true);
   }
 
-  if (isTargetFocused(target)) onTargetFocus();
+  if (isTargetFocused(target) && !isReadOnlyContext(target)) claim(document.activeElement);
 
   return () => {
-    target?.removeEventListener('focusin', onTargetFocus);
-    target?.removeEventListener('pointerdown', onTargetFocus);
+    gesture = null;
+    target?.removeEventListener('focusin', onTargetFocusIn);
     if (mobile) {
+      target?.removeEventListener('pointerdown', onTargetPointerDown);
+      target?.removeEventListener('scroll', onTargetScroll, true);
+      window.removeEventListener('pointermove', onWinPointerMove);
+      window.removeEventListener('pointerup', onWinPointerUp);
+      window.removeEventListener('pointercancel', onWinPointerCancel);
+      ime.keyboardEl?.removeEventListener('mgl-ime-keyboard-show', onKbShowGuard);
       ime.keyboardEl?.removeEventListener('pointerdown', onKeyPointer);
       ime.keyboardEl?.removeEventListener('mousedown', onKeyPointer);
       document.removeEventListener('pointerdown', onDocPointer, true);
@@ -530,6 +693,9 @@ function createIme(options, { keepSelector } = {}) {
   register(ime);
   return {
     ime,
+    refresh() {
+      applyModeToInstance(ime, currentMode);
+    },
     destroy() {
       unobserveCand();
       detachKeyboard();
@@ -558,6 +724,7 @@ export function attachEditorIme(host, editor, { keepSelector } = {}) {
       target: root(),
       adapter,
       shouldHandle: (ev, activeEl) => {
+        if (isReadOnlyContext(root(), activeEl)) return false;
         if (activeEl?.closest?.('.mgl-code-block')) return false;
         // Let wiki autocomplete handle navigation/accept keys when no phonetic composition is active
         if (ev?.type === 'keydown' && document.querySelector('.wiki-ac') && !isImeComposing()) {
@@ -578,6 +745,7 @@ export function attachEditorIme(host, editor, { keepSelector } = {}) {
   };
 
   const onFocusIn = (e) => {
+    if (isReadOnlyContext(root(), e.target)) return;
     if (e.target?.closest?.('.mgl-code-block')) {
       restoreNativeKeyboard(e.target);
       return;
@@ -602,9 +770,10 @@ export function attachEditorIme(host, editor, { keepSelector } = {}) {
 
   return {
     ime,
-    /** Re-apply inputmode=none after the editor rebuilt its blocks. */
+    /** Re-apply read-only state and inputmode=none after toggling mode or rebuilding blocks. */
     refresh() {
-      syncKbAttr(root());
+      applyModeToInstance(ime, currentMode);
+      if (!isReadOnlyContext(root())) syncKbAttr(root());
     },
     destroy() {
       root().removeEventListener('focusin', onFocusIn);

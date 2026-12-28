@@ -9,17 +9,21 @@ export function mountNoteView(container, {
   head,
   documentId,
   focusBlockId = null,
+  initialReading = false,
   onReadingChange = null,
 } = {}) {
+  let reading = Boolean(initialReading);
   const editorHost = h('div', { class: 'note-view__editor' });
-  const view = h('section', { class: 'note-view' },
+  const view = h('section', { class: `note-view${reading ? ' is-reading' : ''}` },
     h('header', { class: 'note-view__head', dataset: { mnScrollY: '' } }, head),
     editorHost);
   container.replaceChildren(view);
 
-  const session = createEditorSession(editorHost, documentId, { focusBlockId });
+  const session = createEditorSession(editorHost, documentId, {
+    focusBlockId,
+    initialReadOnly: reading,
+  });
   const scroller = editorHost.querySelector('.editor-content');
-  let reading = false;
   let alive = true;
 
   // Deep-link ?block=... -> scroll the vertical column into view and flash it.
@@ -48,7 +52,7 @@ export function mountNoteView(container, {
   scroller?.addEventListener('wheel', onWheel, { passive: false });
 
   const onKey = (e) => {
-    if (e.key === 'Escape' && reading) {
+    if (e.key === 'Escape' && !e.defaultPrevented && reading) {
       setReading(false);
     }
   };

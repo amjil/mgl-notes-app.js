@@ -1,5 +1,5 @@
 import { portal } from 'mgl-common-ui';
-import { ensureDaily, listDocuments } from '../services/notes.js';
+import { ensureDaily, findDailyByTitle, listDocuments } from '../services/notes.js';
 import { exportDocument, shareDocument } from '../services/export.js';
 import { firstSync } from '../sync/sync.js';
 import { loggedIn } from '../session.js';
@@ -125,7 +125,9 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
   await Promise.race([firstSync(), new Promise((r) => setTimeout(r, FIRST_SYNC_WAIT_MS))]);
   if (!loggedIn()) return { destroy() {} };
 
-  const doc = await ensureDaily(title, { paragraphs: dailyTemplateLines() });
+  const existing = await findDailyByTitle(title);
+  const doc = existing || await ensureDaily(title, { paragraphs: dailyTemplateLines() });
+  const initialReading = Boolean(existing) && query.edit !== '1';
 
   let alive = true;
   let rollingOver = false;
@@ -137,12 +139,12 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
   const readBtn = h('button', {
     type: 'button',
     class: 'btn btn--ghost note-read-btn',
-    title: t('readingMode'),
+    title: initialReading ? t('exitReading') : t('readingMode'),
     onclick: () => {
       if (!view) return;
       view.setReading(!view.isReading());
     },
-  }, t('readingMode'));
+  }, initialReading ? t('exitReading') : t('readingMode'));
 
   const syncReadButton = (isReading) => {
     readBtn.textContent = isReading ? t('exitReading') : t('readingMode');
@@ -223,6 +225,7 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
     head,
     documentId: doc.id,
     focusBlockId: query.block || null,
+    initialReading,
     onReadingChange: syncReadButton,
   });
   const backlinks = createBacklinksPanel(title, { excludeDocumentId: doc.id });

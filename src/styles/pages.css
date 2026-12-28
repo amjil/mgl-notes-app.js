@@ -278,15 +278,12 @@
   color: var(--app-accent-2);
 }
 
-.note-view.is-reading .note-view__head .note-more,
-.note-view.is-reading .note-children,
-.note-view.is-reading .note-subdoc-index,
-.note-view.is-reading .backlinks {
-  display: none;
-}
-
 .note-view.is-reading .note-view__head {
   opacity: 0.85;
+}
+
+.note-view.is-reading .note-title.mn-input::placeholder {
+  color: transparent;
 }
 
 .note-editor.is-readonly .toolbar {
@@ -434,46 +431,55 @@
   position: relative;
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .page-head__search-float {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
-  gap: 0.35rem;
-  z-index: var(--z-popover, 20);
-  padding: 0.45rem;
-  border-radius: 0.85rem;
-  border: 1px solid var(--app-line-strong);
-  background: var(--app-surface-elevated);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--app-shadow);
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-.page-head__search-float[hidden] {
+.page-head__search-float[hidden],
+.page-head__search-btn[hidden] {
   display: none !important;
 }
 
 .page-head__search-input.search-input.mn-input {
-  inline-size: clamp(7rem, calc(var(--app-vh) - var(--app-ime-kb) - var(--app-ime-cand, 0px) - 14rem), 18rem);
-  block-size: 2.5rem;
+  inline-size: clamp(
+    5.5rem,
+    calc(var(--app-vh) - var(--app-ime-kb) - var(--app-ime-cand, 0px) - 13.5rem),
+    16rem
+  );
+  block-size: 2.4rem;
+  padding: 0.5rem 0.42rem;
+}
+
+.page-head__search-close,
+.page-head__search-btn {
+  flex: 0 0 auto;
+  writing-mode: horizontal-tb;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--app-font-ui);
+  line-height: 1;
 }
 
 .page-head__search-close {
-  flex: 0 0 auto;
-  padding: 0.35rem 0.5rem;
   font-size: 14px;
-  line-height: 1;
 }
 
 .page-head__search-btn {
-  flex: 0 0 auto;
-  font-size: 18px;
-  line-height: 1;
-  padding: 0.45rem 0.55rem;
+  font-size: 17px;
 }
 
 .page-head__search-btn.is-active {
@@ -481,10 +487,15 @@
   background: var(--app-accent-soft);
 }
 
-/* Search popover stays in-flow; head keeps scrolling instead of squashing controls. */
 .note-view__head.is-search-open {
+  gap: 0.55rem;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.note-view__head.is-search-open::-webkit-scrollbar {
+  display: none;
 }
 
 .search-card {
@@ -1570,7 +1581,9 @@ mark.search-mark {
   writing-mode: vertical-lr;
   -webkit-writing-mode: vertical-lr;
   text-orientation: mixed;
-  font: 13px/1.3 var(--app-font-ui);
+  font-family: var(--app-font-mongol);
+  font-size: 15px;
+  line-height: 1.4;
   color: var(--app-muted);
   letter-spacing: 0.04em;
 }
@@ -1607,13 +1620,37 @@ mark.search-mark {
   box-shadow: 0 0 0 3px var(--app-accent-soft);
 }
 
-.auth__error {
+.auth__error,
+.auth__hint {
   margin: 0;
-  writing-mode: horizontal-tb;
-  -webkit-writing-mode: horizontal-tb;
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: mixed;
+  font-family: var(--app-font-mongol);
+  font-size: 15px;
+  line-height: 1.65;
+  max-inline-size: var(--mn-field-extent);
+}
+
+.auth__hint {
+  color: var(--app-muted);
+}
+
+.auth__error {
   color: var(--app-danger);
-  font: 13px/1.3 var(--app-font-ui);
-  max-inline-size: 12rem;
+}
+
+.auth__error:empty,
+.auth__hint:empty {
+  display: none;
+}
+
+html[lang="en"] .auth__label,
+html[lang="en"] .auth__hint,
+html[lang="en"] .auth__error {
+  font-family: var(--app-font-ui);
+  font-size: 13px;
+  text-orientation: sideways;
 }
 
 .auth__submit {
@@ -1639,15 +1676,6 @@ mark.search-mark {
 .auth__submit:disabled {
   opacity: 0.6;
   cursor: progress;
-}
-
-.auth__hint {
-  margin: 0;
-  writing-mode: horizontal-tb;
-  -webkit-writing-mode: horizontal-tb;
-  color: var(--app-muted);
-  font: 13px/1.4 var(--app-font-ui);
-  max-inline-size: 12rem;
 }
 
 @media (max-width: 720px) {
