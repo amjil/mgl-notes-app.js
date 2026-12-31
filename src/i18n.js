@@ -92,7 +92,7 @@ export const MN = {
   installApp: 'ᠠᠫᠫ ᠰᠠᠭᠤᠯᠭᠠᠬᠤ',
   installDone: 'ᠰᠠᠭᠤᠯᠭᠠᠪᠠ',
   iosInstallHint: 'Safari ᠳᠡᠭᠡᠷ᠎ᠡ ᠬᠤᠪᠢᠶᠠᠯᠴᠠᠬᠤ ᠲᠣᠪᠴᠢ ᠳᠠᠷᠤᠵᠤ ᠦᠨᠳᠦᠰᠦᠨ ᠳᠡᠯᠭᠡᠴᠡ ᠳᠦ ᠨᠡᠮᠡᠨ᠎ᠡ ᠦᠦ',
-  updateReady: 'ᠰᠢᠨᠡᠴᠢᠯᠡᠯ ᠪᠡᠯᠡᠨ — ᠳᠠᠬᠢᠨ ᠨᠡᠭᠡᠭᠡᠨ᠎ᠡ ᠦᠦ',
+  updateReady: 'ᠰᠢᠨᠡᠴᠢᠯᠡᠯ ᠪᠡᠯᠡᠨ',
   reloadNow: 'ᠰᠢᠨᠡᠴᠢᠯᠡᠬᠦ',
   commands: 'ᠵᠠᠷᠯᠢᠭ',
   shortcuts: 'ᠲᠣᠪᠴᠢ ᠬᠣᠰᠯᠠᠯ',
@@ -174,6 +174,8 @@ export const MN = {
   reviewNew: 'ᠰᠢᠨ᠎ᠡ',
   reviewMastered: 'ᠡᠵᠡᠮᠰᠢᠭᠰᠡᠨ',
   reviewAccuracy: 'ᠣᠨᠣᠪᠴᠢ',
+  reviewDetail: 'ᠳᠡᠯᠭᠡᠷᠡᠩᠭᠦᠢ',
+  close: 'ᠬᠠᠭᠠᠬᠤ',
 };
 
 export const EN = {
@@ -262,7 +264,7 @@ export const EN = {
   installApp: 'Install app',
   installDone: 'App installed',
   iosInstallHint: 'Safari: Share → Add to Home Screen',
-  updateReady: 'Update ready — reopen to apply',
+  updateReady: 'Update ready',
   reloadNow: 'Reload',
   commands: 'Commands',
   shortcuts: 'Keyboard shortcuts',
@@ -344,6 +346,8 @@ export const EN = {
   reviewNew: 'New',
   reviewMastered: 'Mastered',
   reviewAccuracy: 'Retention',
+  reviewDetail: 'Expand',
+  close: 'Close',
 };
 
 const DICTS = { mn: MN, en: EN };

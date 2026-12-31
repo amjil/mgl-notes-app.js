@@ -2697,3 +2697,747 @@ body.mgl-ime-mobile-open .note-view__head .search-input.mn-input {
     inline-size: clamp(6rem, 24vh, 14rem);
   }
 }
+
+/* ==========================================================================
+   Review Page Redesign — Stable 3-Zone Card (Desktop & Mobile)
+   ========================================================================== */
+
+/* 1. 左侧页头栏去框减重：统计项改为轻量色点 + 排版数字 */
+.review-head .review-deck-host .mn-select-host {
+  background: var(--app-card-bg);
+  border-color: var(--app-line);
+  border-radius: 0.7rem;
+  min-block-size: 2.3rem;
+  min-inline-size: 4.5rem;
+  max-inline-size: 11rem;
+}
+
+.review-head .review-stats {
+  gap: 0.65rem;
+  padding-inline: 0.35rem;
+}
+
+.review-head .review-stat {
+  padding: 0.25rem 0.1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  gap: 0.32rem;
+  font-size: 13px;
+}
+
+.review-stat__dot {
+  writing-mode: horizontal-tb;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.review-stat--due .review-stat__dot { background: var(--app-accent-warm, #d4a857); }
+.review-stat--new .review-stat__dot { background: var(--app-daily-color); }
+.review-stat--done .review-stat__dot { background: var(--app-accent); }
+
+.review-head .review-stat--due .review-stat__num { color: var(--app-accent-warm, #d4a857); }
+
+.review-head .review-undo {
+  writing-mode: horizontal-tb;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--app-muted);
+}
+
+.review-head .review-undo:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* 2. 独立全高视口舞台：彻底杜绝横向出屏与跳动 */
+.review-body {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  writing-mode: horizontal-tb;
+  -webkit-writing-mode: horizontal-tb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.75rem 2.25rem;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.review-body > .review-stage {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* 3. 三段式稳定卡片：左来源轨 | 中滚动阅读区 | 右常驻操作栏 */
+.review-body .review-card {
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: mixed;
+  font-family: var(--app-font-mongol);
+  position: relative;
+  display: flex;
+  flex-direction: column; /* left -> right: meta | content | dock */
+  align-items: stretch;
+  gap: 0;
+  width: min(54rem, 100%);
+  height: min(35rem, 100%);
+  min-block-size: 0;
+  max-block-size: none;
+  padding: 0;
+  border: 1px solid var(--app-line);
+  border-radius: 1.25rem;
+  background: var(--app-card-bg);
+  box-shadow: var(--app-card-highlight), var(--app-shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  overflow: hidden;
+  cursor: default;
+  box-sizing: border-box;
+}
+
+.review-body .review-progress {
+  height: 2.5px;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: color-mix(in srgb, var(--app-line) 70%, transparent);
+}
+
+/* 左：极简元数据轨 */
+.review-body .review-card__meta {
+  flex: 0 0 2.9rem;
+  width: 2.9rem;
+  height: 100%;
+  padding: 1.15rem 0.45rem;
+  gap: 0.65rem;
+  border-block-end: 1px solid var(--app-line);
+  background: color-mix(in srgb, var(--app-bg-2) 42%, transparent);
+  box-sizing: border-box;
+}
+
+.review-body .review-card__source {
+  font-size: 13.5px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.review-body .review-pill {
+  padding: 0.42rem 0.24rem;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.review-body .review-pill--due {
+  background: color-mix(in srgb, var(--app-accent-warm, #d4a857) 14%, transparent);
+  color: var(--app-accent-warm, #d4a857);
+}
+
+.review-body .review-card__suspend {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.55rem;
+  opacity: 0.65;
+}
+
+.review-body .review-card__suspend:hover {
+  opacity: 1;
+}
+
+/* 中：独立横向滚动阅读画布（带极淡稿纸呼吸感） */
+.review-card__content {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column; /* left -> right: front | hint | back */
+  align-items: stretch;
+  gap: 1.25rem;
+  padding: 1.45rem 1.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.review-card.is-revealed .review-card__content {
+  cursor: default;
+}
+
+/* 修复 Q / A 顶线错位：角标置左、正文列从顶部齐平起笔 */
+.review-body .review-card__front,
+.review-body .review-card__hint,
+.review-body .review-card__back {
+  flex: 0 0 auto;
+  height: 100%;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column; /* left -> right: side-tag | text */
+  align-items: stretch;
+  gap: 0.65rem;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+.review-body .review-card__front {
+  font-size: calc(21px * var(--app-font-scale, 1));
+  font-weight: 500;
+  line-height: 1.9;
+  color: var(--app-text);
+}
+
+.review-body .review-card__side-tag {
+  align-self: flex-start;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 0.45rem;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.review-body .review-card__text,
+.review-body .review-card__hint-text {
+  flex: 0 0 auto;
+  height: 100%;
+  line-height: inherit;
+}
+
+.review-body .review-card__hint {
+  padding: 0.85rem 0.75rem;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--app-accent-warm, #d4a857) 9%, transparent);
+  font-size: calc(16px * var(--app-font-scale, 1));
+  line-height: 1.8;
+  color: var(--app-muted);
+}
+
+/* 答案区：柔和青蓝玻璃底 + 清晰主文字色（告别刺眼亮蓝长文） */
+.review-body .review-card__back {
+  padding: 0.95rem 1.05rem;
+  border-radius: 0.95rem;
+  background: color-mix(in srgb, var(--app-accent-2) 8%, var(--app-bg-2));
+  border-block-start: 2.5px solid color-mix(in srgb, var(--app-accent-2) 55%, transparent);
+  font-size: calc(20px * var(--app-font-scale, 1));
+  line-height: 1.9;
+  color: var(--app-text);
+  animation: app-fade-in 200ms var(--app-ease);
+}
+
+.review-body .review-card__side-tag--back {
+  background: color-mix(in srgb, var(--app-accent-2) 18%, transparent);
+  color: var(--app-accent-2);
+}
+
+/* 右：常驻操作停靠栏（永不被长文本挤出视口） */
+.review-card__dock {
+  flex: 0 0 4.85rem;
+  width: 4.85rem;
+  height: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0.9rem 0.55rem;
+  border-block-start: 1px solid var(--app-line);
+  background: color-mix(in srgb, var(--app-bg-2) 48%, transparent);
+  box-sizing: border-box;
+}
+
+.review-body .review-card__reveal-wrap {
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  gap: 0.65rem;
+}
+
+.review-body .review-card__reveal {
+  min-inline-size: 8.5rem;
+  padding: 1.05rem 0.65rem;
+  border-radius: 0.9rem;
+  font-size: 15.5px;
+}
+
+/* 4 个评分按钮：居中紧凑、统一玻璃着色、层次克制 */
+.review-body .review-card__grades {
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: row; /* top -> bottom in vertical-lr */
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.review-body .review-grade-btn {
+  flex: 1 1 0;
+  max-inline-size: 7.4rem;
+  padding: 0.5rem 0.3rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--app-line);
+  border-block-start-width: 2.5px;
+  justify-content: center;
+  gap: 0.38rem;
+  background: var(--app-card-bg);
+  box-shadow: var(--app-card-highlight);
+}
+
+.review-body .review-grade-btn__label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.review-body .review-grade-btn__key {
+  font-size: 10px;
+  opacity: 0.5;
+}
+
+.review-body .review-grade-btn__days {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.82;
+}
+
+.review-body .review-grade-btn--again {
+  color: var(--app-danger);
+  border-block-start-color: var(--app-danger);
+  background: color-mix(in srgb, var(--app-danger) 9%, var(--app-card-bg));
+}
+.review-body .review-grade-btn--again:hover {
+  background: color-mix(in srgb, var(--app-danger) 17%, var(--app-card-bg));
+}
+
+.review-body .review-grade-btn--hard {
+  color: var(--app-accent-warm, #d4a857);
+  border-block-start-color: var(--app-accent-warm, #d4a857);
+  background: color-mix(in srgb, var(--app-accent-warm, #d4a857) 9%, var(--app-card-bg));
+}
+.review-body .review-grade-btn--hard:hover {
+  background: color-mix(in srgb, var(--app-accent-warm, #d4a857) 17%, var(--app-card-bg));
+}
+
+.review-body .review-grade-btn--good {
+  color: var(--app-accent);
+  border-color: color-mix(in srgb, var(--app-accent) 42%, var(--app-line));
+  border-block-start-color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 16%, var(--app-card-bg));
+  box-shadow: var(--app-card-highlight), 0 4px 14px -4px color-mix(in srgb, var(--app-accent) 32%, transparent);
+}
+.review-body .review-grade-btn--good:hover {
+  background: color-mix(in srgb, var(--app-accent) 25%, var(--app-card-bg));
+  color: var(--app-accent);
+}
+
+.review-body .review-grade-btn--easy {
+  color: var(--app-accent-2);
+  border-block-start-color: var(--app-accent-2);
+  background: color-mix(in srgb, var(--app-accent-2) 9%, var(--app-card-bg));
+}
+.review-body .review-grade-btn--easy:hover {
+  background: color-mix(in srgb, var(--app-accent-2) 17%, var(--app-card-bg));
+}
+
+/* 4. 完成页居中竖排卡片 */
+.review-body .review-done {
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: mixed;
+  font-family: var(--app-font-mongol);
+  border-radius: 1.15rem;
+  background: var(--app-card-bg);
+  box-shadow: var(--app-card-highlight), var(--app-shadow);
+}
+
+/* 5. 触控端隐藏键盘数字提示，减少干扰 */
+@media (pointer: coarse) {
+  .review-body .review-grade-btn__key {
+    display: none;
+  }
+}
+
+/* 6. 移动端专属优化：贴合全屏不裁边，按钮区紧凑常驻 */
+@media (max-width: 720px) {
+  .review-body {
+    padding: 0.65rem 0.65rem 0.65rem 0.55rem;
+  }
+
+  .review-body .review-card {
+    width: 100%;
+    height: 100%;
+    border-radius: 1rem;
+  }
+
+  .review-body .review-card__meta {
+    flex: 0 0 2.35rem;
+    width: 2.35rem;
+    padding: 0.85rem 0.3rem;
+    gap: 0.5rem;
+  }
+
+  .review-card__content {
+    padding: 1rem 0.95rem;
+    gap: 0.95rem;
+  }
+
+  .review-body .review-card__front {
+    font-size: calc(19px * var(--app-font-scale, 1));
+    line-height: 1.78;
+  }
+
+  .review-body .review-card__back {
+    padding: 0.8rem 0.75rem;
+    font-size: calc(18.5px * var(--app-font-scale, 1));
+    line-height: 1.78;
+  }
+
+  .review-card__dock {
+    flex: 0 0 3.75rem;
+    width: 3.75rem;
+    padding: 0.65rem 0.38rem;
+  }
+
+  .review-body .review-card__reveal {
+    min-inline-size: 7rem;
+    padding: 0.85rem 0.45rem;
+    font-size: 14.5px;
+  }
+
+  .review-body .review-grade-btn {
+    max-inline-size: none;
+    padding: 0.4rem 0.22rem;
+    gap: 0.28rem;
+    border-radius: 0.75rem;
+  }
+
+  .review-body .review-grade-btn__label {
+    font-size: 14px;
+  }
+}
+
+/* ==========================================================================
+   Review Card Final Polish (remove stray divider, reclaim mobile width)
+   ========================================================================== */
+
+/* 1. 彻底清除旧规则遗留的虚线与额外右间距 */
+.review-body .review-card.is-revealed .review-card__front {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+/* 2. Q / A 徽标放回各自区块顶部，不再白白占用两整列宽度，让所有列顶线齐平 */
+.review-body .review-card__front,
+.review-body .review-card__hint,
+.review-body .review-card__back {
+  flex-direction: row; /* vertical-lr 下 top -> bottom: 徽标在上，正文列在下 */
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.review-body .review-card__text,
+.review-body .review-card__hint-text {
+  flex: 1 1 0;
+  height: auto;
+  min-inline-size: 0;
+}
+
+/* 3. 短答案框紧凑包裹内容，不留大片右侧空区 */
+.review-body .review-card__back {
+  padding: 0.85rem 0.7rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--app-accent-2) 28%, var(--app-line));
+  border: 1px solid color-mix(in srgb, var(--app-accent-2) 26%, var(--app-line));
+}
+
+/* 4. 评分键改为统一 1px 细着色描边，消除圆角尖折感 */
+.review-body .review-grade-btn {
+  border-width: 1px;
+  border-block-start-width: 1px;
+}
+
+.review-body .review-grade-btn--again {
+  border-color: color-mix(in srgb, var(--app-danger) 36%, var(--app-line));
+}
+
+.review-body .review-grade-btn--hard {
+  border-color: color-mix(in srgb, var(--app-accent-warm, #d4a857) 36%, var(--app-line));
+}
+
+.review-body .review-grade-btn--good {
+  border-color: color-mix(in srgb, var(--app-accent) 48%, var(--app-line));
+}
+
+.review-body .review-grade-btn--easy {
+  border-color: color-mix(in srgb, var(--app-accent-2) 38%, var(--app-line));
+}
+
+@media (max-width: 720px) {
+  .review-card__content {
+    padding: 0.9rem 0.8rem;
+    gap: 0.8rem;
+  }
+
+  .review-body .review-card__back {
+    padding: 0.75rem 0.6rem;
+  }
+}
+
+/* ==========================================================================
+   Review Card Expand Trigger & Full-Screen Detail Reader Overlay
+   ========================================================================== */
+.review-card__sec-bar {
+  writing-mode: horizontal-tb;
+  -webkit-writing-mode: horizontal-tb;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.review-card__expand {
+  writing-mode: horizontal-tb;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.42rem;
+  background: transparent;
+  color: var(--app-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.review-card__expand:hover {
+  opacity: 1;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.review-card__front.is-expandable,
+.review-card__hint.is-expandable,
+.review-card__back.is-expandable {
+  cursor: zoom-in;
+}
+
+.review-detail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-confirm);
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: var(--app-backdrop);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  writing-mode: horizontal-tb;
+  box-sizing: border-box;
+  animation: app-fade-in 150ms var(--app-ease);
+}
+
+.review-detail {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  width: min(64rem, 100%);
+  height: min(44rem, 100%);
+  border: 1px solid var(--app-line-strong);
+  border-radius: 1.25rem;
+  background: var(--app-bg);
+  box-shadow: var(--app-card-highlight), var(--app-shadow);
+  overflow: hidden;
+  animation: app-pop-in 180ms var(--app-ease);
+}
+
+/* 左侧极细工具轨：关闭 × | Q / A 跳转 | 原文链接 | (未翻开时的查看答案钮) */
+.review-detail__head {
+  flex: 0 0 3.1rem;
+  width: 3.1rem;
+  height: 100%;
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: mixed;
+  font-family: var(--app-font-mongol);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem 0.4rem;
+  border-right: 1px solid var(--app-line);
+  background: color-mix(in srgb, var(--app-bg-2) 86%, transparent);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.review-detail__head::-webkit-scrollbar {
+  display: none;
+}
+
+.review-detail__close,
+.review-detail__jump {
+  writing-mode: horizontal-tb;
+  -webkit-writing-mode: horizontal-tb;
+  flex: 0 0 auto;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0;
+  border-radius: 0.6rem;
+  font-family: var(--app-font-ui);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.review-detail__jump.is-active {
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.review-detail__source {
+  font-size: 13.5px;
+  color: var(--app-muted);
+  text-decoration: none;
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-detail__source:hover {
+  color: var(--app-accent);
+}
+
+.review-detail__reveal {
+  flex: 0 0 auto;
+  padding: 0.8rem 0.42rem;
+  font-size: 14px;
+  border-radius: 0.75rem;
+}
+
+/* 主阅读画布：释放整屏横向宽度，支持顺滑横滑 */
+.review-detail__body {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: mixed;
+  font-family: var(--app-font-mongol);
+  display: flex;
+  flex-direction: column; /* left -> right: Front | Hint | Back */
+  align-items: stretch;
+  gap: 1.5rem;
+  padding: 1.4rem 1.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.review-detail__sec {
+  flex: 0 0 auto;
+  height: 100%;
+  display: flex;
+  flex-direction: row; /* top -> bottom: badge | text */
+  align-items: flex-start;
+  gap: 0.65rem;
+  box-sizing: border-box;
+}
+
+.review-detail__sec--front {
+  font-size: calc(22px * var(--app-font-scale, 1));
+  line-height: 1.92;
+  color: var(--app-text);
+}
+
+.review-detail__sec--hint {
+  padding: 0.9rem 0.75rem;
+  border-radius: 0.95rem;
+  background: color-mix(in srgb, var(--app-accent-warm, #d4a857) 9%, var(--app-bg-2));
+  font-size: calc(17px * var(--app-font-scale, 1));
+  line-height: 1.85;
+  color: var(--app-muted);
+}
+
+.review-detail__sec--back {
+  padding: 1rem 0.95rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--app-accent-2) 26%, var(--app-line));
+  background: color-mix(in srgb, var(--app-accent-2) 8%, var(--app-bg-2));
+  font-size: calc(21px * var(--app-font-scale, 1));
+  line-height: 1.92;
+  color: var(--app-text);
+  animation: app-fade-in 180ms var(--app-ease);
+}
+
+.review-detail__text {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.review-detail__hint-btn {
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+
+/* 移动端：100% 铺满整个屏幕，吃满安全区，阅读宽度翻倍 */
+@media (max-width: 720px) {
+  .review-detail-backdrop {
+    padding: 0;
+  }
+
+  .review-detail {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .review-detail__head {
+    flex: 0 0 calc(2.85rem + env(safe-area-inset-left, 0px));
+    width: calc(2.85rem + env(safe-area-inset-left, 0px));
+    padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.35rem
+      calc(0.75rem + env(safe-area-inset-bottom, 0px))
+      calc(0.35rem + env(safe-area-inset-left, 0px));
+  }
+
+  .review-detail__body {
+    padding: calc(1.1rem + env(safe-area-inset-top, 0px))
+      calc(1.15rem + env(safe-area-inset-right, 0px))
+      calc(1.1rem + env(safe-area-inset-bottom, 0px)) 1.15rem;
+    gap: 1.15rem;
+  }
+
+  .review-detail__sec--front {
+    font-size: calc(21px * var(--app-font-scale, 1));
+    line-height: 1.85;
+  }
+
+  .review-detail__sec--back {
+    padding: 0.85rem 0.75rem;
+    font-size: calc(20px * var(--app-font-scale, 1));
+    line-height: 1.85;
+  }
+}
