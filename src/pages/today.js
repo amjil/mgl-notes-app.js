@@ -1,6 +1,5 @@
 import { portal } from 'mgl-common-ui';
 import { ensureDaily, findDailyByTitle, listDocuments } from '../services/notes.js';
-import { exportDocument, shareDocument } from '../services/export.js';
 import { firstSync } from '../sync/sync.js';
 import { loggedIn } from '../session.js';
 import { on } from '../events.js';
@@ -9,7 +8,7 @@ import { t } from '../i18n.js';
 import { dailyTemplateLines } from '../prefs.js';
 import { addDays, dateTitle, h, parseDateTitle, trapFocus } from '../util.js';
 import { createBacklinksPanel } from '../ui/backlinks.js';
-import { toast } from '../ui/toast.js';
+import { createNoteActions } from '../ui/note-actions.js';
 import { mountNoteView } from './note-view.js';
 
 const FIRST_SYNC_WAIT_MS = 4000;
@@ -136,70 +135,11 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
   const go = (d) => navigate(`/today/${dateTitle(d)}`);
   let view = null;
 
-  const readBtn = h('button', {
-    type: 'button',
-    class: 'btn btn--ghost note-read-btn',
-    title: initialReading ? t('exitReading') : t('readingMode'),
-    onclick: () => {
-      if (!view) return;
-      view.setReading(!view.isReading());
-    },
-  }, initialReading ? t('exitReading') : t('readingMode'));
-
-  const syncReadButton = (isReading) => {
-    readBtn.textContent = isReading ? t('exitReading') : t('readingMode');
-    readBtn.title = readBtn.textContent;
-  };
-
-  const more = h('details', { class: 'note-more' },
-    h('summary', { class: 'btn btn--ghost', title: t('more') }, '⋯'),
-    h('div', { class: 'note-more__menu', dataset: { mnScrollX: '' } },
-      h('button', {
-        type: 'button',
-        class: 'note-more__item',
-        onclick: async () => {
-          more.open = false;
-          await view?.session?.flush?.();
-          await exportDocument(doc.id, 'text');
-          toast(t('exportDone'));
-        },
-      }, t('exportText')),
-      h('button', {
-        type: 'button',
-        class: 'note-more__item',
-        onclick: async () => {
-          more.open = false;
-          await view?.session?.flush?.();
-          await exportDocument(doc.id, 'html');
-          toast(t('exportDone'));
-        },
-      }, t('exportHtml')),
-      h('button', {
-        type: 'button',
-        class: 'note-more__item',
-        onclick: async () => {
-          more.open = false;
-          try {
-            await view?.session?.flush?.();
-            const shared = await shareDocument(doc.id);
-            if (!shared) toast(t('exportDone'));
-          } catch (e) {
-            if (e?.name !== 'AbortError') toast(t('shareFailed'), { kind: 'error' });
-          }
-        },
-      }, t('share'))));
-
-  const onOutsideMorePointer = (e) => {
-    if (more.open && !more.contains(e.target)) more.open = false;
-  };
-  const onMoreEsc = (e) => {
-    if (e.key === 'Escape' && more.open) {
-      e.preventDefault();
-      more.open = false;
-    }
-  };
-  document.addEventListener('pointerdown', onOutsideMorePointer, true);
-  window.addEventListener('keydown', onMoreEsc);
+  const actions = createNoteActions({
+    documentId: doc.id,
+    initialReading,
+    getView: () => view,
+  });
 
   const head = [
     h('h1', { class: 'page-head__title' }, isToday ? t('today') : t('daily')),
@@ -221,7 +161,7 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
       h('button', { type: 'button', class: 'btn btn--ghost', title: t('nextDay'), onclick: () => go(addDays(date, 1)) },
         h('span', { class: 'btn__icon' }, '→'), t('nextDay'))),
     h('div', { class: 'note-view__spacer' }),
-    h('div', { class: 'note-view__actions' }, readBtn, more),
+    actions.root,
   ];
 
   view = mountNoteView(container, {
@@ -229,7 +169,7 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
     documentId: doc.id,
     focusBlockId: query.block || null,
     initialReading,
-    onReadingChange: syncReadButton,
+    onReadingChange: actions.syncReading,
   });
   const backlinks = createBacklinksPanel(title, { excludeDocumentId: doc.id });
   container.querySelector('.note-view')?.append(backlinks.root);
@@ -260,8 +200,7 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
     async destroy() {
       alive = false;
       closeCalendar?.();
-      document.removeEventListener('pointerdown', onOutsideMorePointer, true);
-      window.removeEventListener('keydown', onMoreEsc);
+      actions.destroy();
       if (midnightTimer) clearInterval(midnightTimer);
       if (isDefaultTodayRoute) {
         document.removeEventListener('visibilitychange', checkMidnightRollover);

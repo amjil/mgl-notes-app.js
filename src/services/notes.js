@@ -526,37 +526,6 @@ export async function getBlocks(documentId) {
   return rows.filter((b) => !b.deleted_at);
 }
 
-/**
- * Unchecked todo blocks in non-deleted documents, newest `updated_at` first.
- * Mirrors Drift `watchUncompletedTasks`.
- */
-export function collectOpenTasks(blocks, documents) {
-  const docs = new Map();
-  (documents || []).forEach((d) => {
-    if (d && d.id && !d.deleted_at) docs.set(d.id, d);
-  });
-  return (blocks || [])
-    .filter((b) => b
-      && b.type === 'todo'
-      && !b.checked
-      && !b.deleted_at
-      && docs.has(b.document_id))
-    .sort((a, b) => {
-      const byTime = String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
-      return byTime || String(a.id || '').localeCompare(String(b.id || ''));
-    })
-    .map((b) => {
-      const doc = docs.get(b.document_id);
-      return {
-        id: b.id,
-        text: b.text || '',
-        documentId: doc.id,
-        documentTitle: doc.title || '',
-        documentType: doc.type || 'normal',
-      };
-    });
-}
-
 const ROW_FIELDS = ['parent_id', 'type', 'text', 'checked', 'data_json', 'order_index'];
 const ROW_DEFAULTS = { text: '', checked: false, type: 'paragraph', order_index: 1000.0 };
 
@@ -659,18 +628,12 @@ function pickRow(row) {
   return out;
 }
 
-/**
- * List all `todo` blocks across active documents, sorted by document edit time & block order.
- */
-export async function listAllTasks() {
-  const [docs, blocks] = await Promise.all([
-    getAll('documents'),
-    getAll('blocks'),
-  ]);
-  const docById = new Map(docs.filter((d) => !d.deleted_at).map((d) => [d.id, d]));
+/** Collect all todo blocks across live documents (open first, newest first, then order_index). */
+export function collectTasks(blocks, documents) {
+  const docById = new Map((documents || []).filter((d) => d && !d.deleted_at).map((d) => [d.id, d]));
   const tasks = [];
 
-  blocks.forEach((b) => {
+  (blocks || []).forEach((b) => {
     if (!b || b.deleted_at || b.type !== 'todo') return;
     const doc = docById.get(b.document_id);
     if (!doc) return;
@@ -692,6 +655,14 @@ export async function listAllTasks() {
     if (tCmp) return tCmp;
     return a.orderIndex - b.orderIndex;
   });
+}
+
+export async function listAllTasks() {
+  const [docs, blocks] = await Promise.all([
+    getAll('documents'),
+    getAll('blocks'),
+  ]);
+  return collectTasks(blocks, docs);
 }
 
 /** Toggle a single todo block's `checked` status and emit a `block_check` sync op. */

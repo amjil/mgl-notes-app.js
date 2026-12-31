@@ -424,10 +424,6 @@ textarea.mn-input {
 
 .app-toast {
   /* inline = height under vertical-lr — cap so long titles don't fill the screen */
-  writing-mode: vertical-lr;
-  -webkit-writing-mode: vertical-lr;
-  text-orientation: mixed;
-  font-family: var(--app-font-mongol);
   max-inline-size: min(70vh, 16rem);
   max-block-size: min(40vw, 6rem);
   overflow: hidden;

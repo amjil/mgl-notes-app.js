@@ -3,7 +3,7 @@
  * Desktop: collapsible sidebar; mobile (≤960px): right drawer above --app-ime-kb.
  */
 import { portal } from 'mgl-common-ui';
-import { backlinksForTitle } from '../services/links.js';
+import { backlinksForTitle, groupMentionsByDoc } from '../services/links.js';
 import { docPath, navigate } from '../router.js';
 import { t } from '../i18n.js';
 import { mentionContext } from '../util/mention-context.js';
@@ -11,28 +11,6 @@ import { h } from '../util.js';
 
 const MOBILE_MQ = '(max-width: 960px)';
 const SNIP_RADIUS = 8;
-
-function groupMentions(rows) {
-  const map = new Map();
-  rows.forEach((r) => {
-    let g = map.get(r.documentId);
-    if (!g) {
-      g = {
-        documentId: r.documentId,
-        title: r.title || '',
-        type: r.type || 'normal',
-        mentions: [],
-      };
-      map.set(r.documentId, g);
-    }
-    g.mentions.push(r);
-  });
-  return [...map.values()].sort((a, b) => {
-    const ta = a.title || '';
-    const tb = b.title || '';
-    return ta.localeCompare(tb) || a.documentId.localeCompare(b.documentId);
-  });
-}
 
 function openDoc(group) {
   navigate(docPath({ id: group.documentId, type: group.type, title: group.title, blockId: group.mentions?.[0]?.blockId }));
@@ -179,7 +157,7 @@ export function createBacklinksPanel(title, { excludeDocumentId = null } = {}) {
     }
 
     const rows = await backlinksForTitle(clean, { excludeDocumentId });
-    const groups = groupMentions(rows);
+    const groups = groupMentionsByDoc(rows);
     const backCount = rows.length;
 
     countEl.textContent = String(backCount);

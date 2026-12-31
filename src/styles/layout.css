@@ -489,17 +489,6 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   display: none;
 }
 
-/* Editing with virtual keyboard: keep nav off-screen even if drawer was open. */
-body.mgl-ime-mobile-open .app-shell.is-drawer-chrome .app-rail.mn-rail {
-  transform: translateX(-104%);
-  pointer-events: none;
-}
-
-body.mgl-ime-mobile-open .app-shell.is-drawer-chrome .app-drawer-backdrop {
-  opacity: 0;
-  pointer-events: none;
-}
-
 /* Safe area above the head column (menu sits in-flow at the top). */
 .app-shell.is-drawer-chrome .note-view__head {
   padding-inline-start: calc(0.75rem + env(safe-area-inset-top, 0px));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Document } from 'flexsearch';
-import { encoder, matchRanges, orderedBlocks, snippetAround, snippetFor, terms } from '../src/search/text.js';
+import { encoder, fold, matchRanges, orderedBlocks, snippetAround, snippetFor, terms } from '../src/search/text.js';
 
 const NNBSP = '\u202F';
 const MVS = '\u180E';
@@ -73,4 +73,10 @@ test('orderedBlocks promotes orphans and recovers cycles without losing text', (
   assert.ok(ids.includes('orphan'));
   assert.ok(ids.includes('a'));
   assert.ok(ids.includes('b'));
+});
+
+test('fold ignores Mongolian FVS1 and editor ZWSP', () => {
+  assert.equal(fold('ᠠ\u180Bᠪ'), fold('ᠠᠪ'));
+  assert.equal(fold('ᠠ\u200Bᠪᠤ'), fold('ᠠᠪᠤ'));
+  assert.ok(fold('ᠠᠪᠤ').includes(fold('ᠠ\u200Bᠪ\u200Bᠤ')));
 });

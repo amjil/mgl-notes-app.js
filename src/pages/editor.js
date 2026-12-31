@@ -8,7 +8,8 @@ import {
   moveDocument,
   updateDocumentTitle,
 } from '../services/notes.js';
-import { exportDocument, pickAndImportDocument, shareDocument } from '../services/export.js';
+import { pickAndImportDocument } from '../services/export.js';
+import { createNoteActions } from '../ui/note-actions.js';
 import { attachFieldIme, commitPending, dismissActiveComposition } from '../ime/index.js';
 import { on } from '../events.js';
 import { navigate } from '../router.js';
@@ -209,76 +210,33 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     await view?.session?.flush?.();
   }
 
-  const readBtn = h('button', {
-    type: 'button',
-    class: 'btn btn--ghost note-read-btn',
-    title: initialReading ? t('exitReading') : t('readingMode'),
-    onclick: () => {
-      if (!view) return;
-      view.setReading(!view.isReading());
-    },
-  }, initialReading ? t('exitReading') : t('readingMode'));
-
-  const syncReadButton = (isReading) => {
-    readBtn.textContent = isReading ? t('exitReading') : t('readingMode');
-    readBtn.title = readBtn.textContent;
-    input.readOnly = isReading;
-    if (isReading && document.activeElement === input) {
-      input.blur();
-    }
-    titleIme?.refresh?.();
-  };
-
-  const more = h('details', { class: 'note-more' },
-    h('summary', { class: 'btn btn--ghost', title: t('more') }, '⋯'),
-    h('div', { class: 'note-more__menu', dataset: { mnScrollX: '' } },
-      h('button', {
-        type: 'button',
-        class: 'note-more__item',
-        onclick: async () => {
-          more.open = false;
+  const actions = createNoteActions({
+    documentId: id,
+    initialReading,
+    getView: () => view,
+    beforeExport: flushBeforeExport,
+    beforeExportItems: [
+      {
+        label: t('newSubDocument'),
+        onClick: async () => {
           const child = await createDocument({ title: '', type: 'normal', parentId: id });
           navigate(`/doc/${child.id}?edit=1`);
         },
-      }, t('newSubDocument')),
-      h('button', {
-        type: 'button',
-        class: 'note-more__item',
-        onclick: async () => {
-          more.open = false;
+      },
+      {
+        label: t('moveDocument'),
+        onClick: async () => {
           const nextParentId = await pickAndMoveParent();
           if (nextParentId === undefined || !alive) return;
           const moved = await moveDocument(id, nextParentId);
-          if (moved && alive) {
-            navigate(`/doc/${id}`, { replace: true });
-          }
+          if (moved && alive) navigate(`/doc/${id}`, { replace: true });
         },
-      }, t('moveDocument')),
-      h('button', {
-        type: 'button',
-        class: 'note-more__item',
-        onclick: async () => {
-          more.open = false;
-          await flushBeforeExport();
-          await exportDocument(id, 'text');
-          toast(t('exportDone'));
-        },
-      }, t('exportText')),
-      h('button', {
-        type: 'button',
-        class: 'note-more__item',
-        onclick: async () => {
-          more.open = false;
-          await flushBeforeExport();
-          await exportDocument(id, 'html');
-          toast(t('exportDone'));
-        },
-      }, t('exportHtml')),
-      h('button', {
-        type: 'button',
-        class: 'note-more__item',
-        onclick: async () => {
-          more.open = false;
+      },
+    ],
+    afterShareItems: [
+      {
+        label: t('import'),
+        onClick: async () => {
           try {
             const imported = await pickAndImportDocument({ parentId: id });
             if (!imported) return;
@@ -288,26 +246,11 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
             toast(t('importFailed'), { kind: 'error' });
           }
         },
-      }, t('import')),
-      h('button', {
-        type: 'button',
-        class: 'note-more__item',
-        onclick: async () => {
-          more.open = false;
-          try {
-            await flushBeforeExport();
-            const shared = await shareDocument(id);
-            if (!shared) toast(t('exportDone'));
-          } catch (e) {
-            if (e?.name !== 'AbortError') toast(t('shareFailed'), { kind: 'error' });
-          }
-        },
-      }, t('share')),
-      h('button', {
-        type: 'button',
-        class: 'note-more__item note-more__item--danger',
-        onclick: async () => {
-          more.open = false;
+      },
+      {
+        label: t('delete'),
+        danger: true,
+        onClick: async () => {
           const ok = await confirmDialog({
             title: t('confirmDeleteTitle'),
             body: t('confirmDeleteBody'),
@@ -320,19 +263,16 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
           await deleteDocument(id);
           navigate('/documents', { replace: true });
         },
-      }, t('delete'))));
+      },
+    ],
+  });
 
-  const onOutsideMorePointer = (e) => {
-    if (more.open && !more.contains(e.target)) more.open = false;
+  const syncReadButton = (isReading) => {
+    actions.syncReading(isReading);
+    input.readOnly = isReading;
+    if (isReading && document.activeElement === input) input.blur();
+    titleIme?.refresh?.();
   };
-  const onMoreEsc = (e) => {
-    if (e.key === 'Escape' && more.open) {
-      e.preventDefault();
-      more.open = false;
-    }
-  };
-  document.addEventListener('pointerdown', onOutsideMorePointer, true);
-  window.addEventListener('keydown', onMoreEsc);
 
   let parentLink = null;
   if (doc.parent_id) {
@@ -415,7 +355,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     conflictBanner,
     childrenEl,
     h('div', { class: 'note-view__spacer' }),
-    h('div', { class: 'note-view__actions' }, readBtn, more),
+    actions.root,
   ].filter(Boolean);
 
   view = mountNoteView(container, {
@@ -475,8 +415,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     async destroy() {
       alive = false;
       closeActiveModal?.();
-      document.removeEventListener('pointerdown', onOutsideMorePointer, true);
-      window.removeEventListener('keydown', onMoreEsc);
+      actions.destroy();
       editorHost?.removeEventListener('input', onEditorInput);
       off();
       offLinks();

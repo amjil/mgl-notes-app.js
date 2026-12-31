@@ -51,10 +51,6 @@
 }
 
 /* Nested documents: parent column, children to the right + indented down. */
-.doc-tree.doc-list {
-  align-items: stretch;
-}
-
 .doc-tree__node {
   display: flex;
   flex-direction: column;
@@ -587,7 +583,6 @@ mark.search-mark {
   opacity: 0.75;
 }
 
-.task-card__src,
 .task-card__source {
   font-size: 12px;
   color: var(--app-muted);
@@ -1321,8 +1316,7 @@ mark.search-mark {
 }
 
 /* Settings fields stay narrow vertical-lr columns (explicit, not just inherited). */
-.settings__input.mn-input,
-.settings__textarea.mn-input {
+.settings__input.mn-input {
   writing-mode: vertical-lr !important;
   -webkit-writing-mode: vertical-lr !important;
   text-orientation: mixed;
@@ -1331,9 +1325,6 @@ mark.search-mark {
   height: auto;
   min-height: 0;
   max-inline-size: 100%;
-}
-
-.settings__input.mn-input {
   block-size: 2.7rem;
   inline-size: clamp(9rem, 42vh, 18rem);
 }
@@ -1344,12 +1335,19 @@ mark.search-mark {
 
 .settings__textarea,
 .settings__textarea.mn-input {
+  writing-mode: vertical-lr !important;
+  -webkit-writing-mode: vertical-lr !important;
+  text-orientation: mixed;
+  width: auto;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  max-inline-size: 100%;
   inline-size: clamp(10rem, 48vh, 22rem);
   block-size: 7.5rem;
   min-block-size: 6rem;
   /* columns grow left → right, so only the horizontal axis is resizable */
   resize: horizontal;
-  writing-mode: vertical-lr;
   font-family: var(--app-font-mongol);
   font-size: 16px;
   line-height: 1.75;
@@ -1412,13 +1410,13 @@ mark.search-mark {
 
 .note-date {
   writing-mode: vertical-lr;
+  -webkit-writing-mode: vertical-lr;
+  text-orientation: sideways;
   font-family: var(--app-font-ui);
   font-size: 13px;
   letter-spacing: 0.05em;
   color: var(--app-muted);
   /* Keep YYYY-MM-DD and review counters (0 / 0) un-squished even when carrying .mn-upright */
-  -webkit-writing-mode: vertical-lr;
-  text-orientation: sideways;
   text-combine-upright: none;
   -webkit-text-combine: none;
   white-space: nowrap;

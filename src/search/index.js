@@ -5,9 +5,8 @@
  * destroy the index.
  */
 import { Document, IndexedDB } from 'flexsearch';
-import { getAll, getMeta, setMeta } from '../db/idb.js';
+import { getMeta, req, setMeta, transaction } from '../db/idb.js';
 import { on } from '../events.js';
-import { getBlocks, getDocument } from '../services/notes.js';
 import { debounce } from '../util.js';
 import { SEARCH_REV, documentText, encoder, snippetFor } from './text.js';
 
@@ -43,6 +42,23 @@ function closeHandles(doc) {
   if (!doc) return;
   doc.index?.forEach?.((field) => {
     try { field.db?.close?.(); } catch { /* already closed */ }
+  });
+}
+
+function loadDocsWithBlocks(docIds) {
+  const list = [...docIds];
+  if (!list.length) return Promise.resolve([]);
+  return transaction(['documents', 'blocks'], 'readonly', async (s) => {
+    const blkIdx = s.blocks.index('document_id');
+    const [docs, blockLists] = await Promise.all([
+      Promise.all(list.map((id) => req(s.documents.get(id)))),
+      Promise.all(list.map((id) => req(blkIdx.getAll(id)))),
+    ]);
+    return list.map((id, i) => ({
+      id,
+      document: docs[i] || null,
+      blocks: (blockLists[i] || []).filter((b) => b && !b.deleted_at),
+    }));
   });
 }
 
@@ -145,8 +161,9 @@ function listen(gen) {
 }
 
 async function align(doc, sigs, gen) {
-  const documents = await getAll('documents');
-  const blocks = await getAll('blocks');
+  const [documents, blocks] = await transaction(['documents', 'blocks'], 'readonly', (s) => (
+    Promise.all([req(s.documents.getAll()), req(s.blocks.getAll())])
+  ));
   if (gen !== generation) return;
 
   const byDoc = new Map();
@@ -185,14 +202,15 @@ async function align(doc, sigs, gen) {
   await setMeta(REV_KEY, SEARCH_REV);
 }
 
-/** 仅针对变更的 documentIds 增量更新 FlexSearch 索引 */
+/** 仅针对变更的 documentIds 在单次只读事务内批量增量更新 FlexSearch 索引 */
 async function alignIncremental(doc, sigs, docIds, gen) {
+  const rows = await loadDocsWithBlocks(docIds);
+  if (gen !== generation) return;
+
   const next = { ...sigs };
   let dirty = false;
 
-  for (const id of docIds) {
-    if (gen !== generation) return;
-    const document = await getDocument(id);
+  for (const { id, document, blocks } of rows) {
     if (!document || document.deleted_at) {
       if (next[id]) {
         delete next[id];
@@ -201,9 +219,8 @@ async function alignIncremental(doc, sigs, docIds, gen) {
       }
       continue;
     }
-    const rows = await getBlocks(id);
     const title = document.title || '';
-    const text = documentText(rows);
+    const text = documentText(blocks);
     const sig = signature(title, text);
     if (next[id] === sig) continue;
     next[id] = sig;
@@ -240,20 +257,19 @@ export async function searchNotes(query) {
     seen.add(id);
     ordered.push(id);
   });
+  if (!ordered.length) return [];
 
+  const entries = await loadDocsWithBlocks(ordered);
   const hits = [];
-  for (let i = 0; i < ordered.length; i += 1) {
-    const id = ordered[i];
-    const document = await getDocument(id);
+  for (const { document, blocks } of entries) {
     if (!document || document.deleted_at) continue;
-    const rows = await getBlocks(id);
     hits.push({
       id: document.id,
       title: document.title || '',
       type: document.type || 'normal',
       edited_at: document.edited_at,
       updated_at: document.updated_at,
-      snippet: snippetFor(rows, q),
+      snippet: snippetFor(blocks, q),
     });
   }
   return hits;

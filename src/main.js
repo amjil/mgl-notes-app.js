@@ -35,7 +35,7 @@ import { mountEditor } from './pages/editor.js';
 import { mountTrash } from './pages/trash.js';
 import { mountSettings } from './pages/settings.js';
 import { mountReview } from './pages/review.js';
-import { mountImeDev } from './pages/ime-dev.js';
+import { mountImeUserWordDev } from './ime/user-word-dev.js';
 import { applyPrefs } from './prefs.js';
 import { initPwa, isStandalone } from './pwa.js';
 import { clearAssetUrlCache } from './services/assets.js';
@@ -88,7 +88,7 @@ const PAGES = {
   trash: mountTrash,
   settings: mountSettings,
   doc: mountEditor,
-  ...(import.meta.env.DEV ? { 'ime-dev': mountImeDev } : {}),
+  ...(import.meta.env.DEV ? { 'ime-dev': mountImeUserWordDev } : {}),
 };
 
 const LAST_ROUTE_KEY = 'mgl.lastRoute';

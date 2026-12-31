@@ -373,8 +373,6 @@ body.mgl-ime-mobile-open .note-editor .mgl-editor-scope .toolbar button.toolbar-
   border-left: 3px solid var(--app-accent-2);
   background: color-mix(in srgb, var(--app-gold-soft) 45%, transparent);
   border-radius: 0 0.55rem 0.55rem 0;
-  padding: 0.45rem 0.65rem 0.45rem 0.7rem;
-  margin-left: 0.25rem;
   color: var(--app-muted);
 }
 
