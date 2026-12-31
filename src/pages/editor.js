@@ -4,6 +4,7 @@ import {
   deleteDocument,
   getDocument,
   listChildDocuments,
+  listDocumentExcerpts,
   listDocuments,
   moveDocument,
   updateDocumentTitle,
@@ -179,6 +180,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
   function syncSubdocIndexVisibility() {
     const showIndex = !dismissSubdocIndex && cachedKids.length > 0 && isEditorContentEmpty();
     subdocIndexEl.hidden = !showIndex;
+    childrenEl.hidden = showIndex || cachedKids.length === 0;
   }
 
   let committedLinkTitle = (doc.title || '').trim();
@@ -319,7 +321,9 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
       return;
     }
 
-    childrenEl.hidden = false;
+    const excerpts = await listDocumentExcerpts(cachedKids.map((c) => c.id));
+    if (!alive) return;
+
     childrenEl.replaceChildren(
       h('span', { class: 'note-children__label' }, t('childDocuments')),
       ...cachedKids.map((child) => h('a', {
@@ -339,13 +343,15 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
 
     subdocIndexEl.replaceChildren(
       h('div', { class: 'note-subdoc-index__head' },
-        h('h2', { class: 'note-subdoc-index__title' }, `${t('childDocuments')} (${cachedKids.length})`),
+        h('div', { class: 'note-subdoc-index__heading' },
+          h('h2', { class: 'note-subdoc-index__title' }, t('childDocuments')),
+          h('span', { class: 'note-subdoc-index__count' }, String(cachedKids.length))),
         h('button', {
           type: 'button',
           class: 'btn btn--primary',
           onclick: () => {
             dismissSubdocIndex = true;
-            subdocIndexEl.hidden = true;
+            syncSubdocIndexVisibility();
             view?.setReading(false);
             view?.session?.focus?.();
           },
@@ -357,14 +363,19 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
             const child = await createDocument({ title: '', type: 'normal', parentId: id });
             navigate(`/doc/${child.id}?edit=1`);
           },
-        }, `＋ ${t('newSubDocument')}`)),
+        }, h('span', { class: 'btn__icon' }, '＋'), t('newSubDocument'))),
       h('div', { class: 'doc-list note-subdoc-index__list' },
-        ...cachedKids.map((child) => h('article', { class: 'doc-card' },
-          h('a', { class: 'doc-card__open', href: `#/doc/${child.id}` },
-            h('span', { class: `doc-card__title${child.title ? '' : ' is-untitled'}` },
-              child.title || t('untitled')),
-            h('span', { class: 'doc-card__meta mn-upright' },
-              shortDate(child.edited_at || child.updated_at)))))));
+        ...cachedKids.map((child) => {
+          const excerpt = excerpts.get(child.id) || '';
+          return h('article', { class: `doc-card${excerpt ? ' has-excerpt' : ''}` },
+            h('a', { class: 'doc-card__open', href: `#/doc/${child.id}` },
+              h('span', { class: 'doc-card__lead' },
+                h('span', { class: `doc-card__title${child.title ? '' : ' is-untitled'}` },
+                  child.title || t('untitled')),
+                h('span', { class: 'doc-card__meta mn-upright' },
+                  shortDate(child.edited_at || child.updated_at))),
+              excerpt ? h('span', { class: 'doc-card__excerpt' }, excerpt) : null));
+        })));
 
     syncSubdocIndexVisibility();
   }
@@ -400,7 +411,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
       saveSoon.cancel();
       await saveTitle({ rewriteLinks: true });
       dismissSubdocIndex = true;
-      subdocIndexEl.hidden = true;
+      syncSubdocIndexVisibility();
       view.session.focus();
     }
   });

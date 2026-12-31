@@ -88,6 +88,19 @@ export function mountTrash(container) {
           void loadAndRender();
         },
       }, t('batchDestroy')),
+      h('button', {
+        type: 'button',
+        class: 'btn btn--ghost batch-bar__close',
+        title: t('clearSelection'),
+        'aria-label': t('clearSelection'),
+        onclick: () => {
+          selecting = false;
+          selected.clear();
+          selectBtn.classList.remove('is-active');
+          selectBtn.textContent = t('select');
+          renderList();
+        },
+      }, '✕'),
     );
   }
 

@@ -2555,3 +2555,145 @@ body.mgl-ime-mobile-open .note-view__head .search-input.mn-input {
 .backlinks.is-empty:hover {
   opacity: 0.85;
 }
+
+/* ==========================================================================
+   Fix: Scope 2-Column Card Layout & Move Batch Bar to Right Edge
+   ========================================================================== */
+
+/* 1. 默认卡片恢复竖排单列（复选框 → 标题 → 日期/来源沉底），修复回收站/子页/搜索/任务卡片 */
+.doc-card__open {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding: 1rem 0.72rem;
+}
+
+.doc-card__open > .doc-card__meta,
+.doc-card__open > .task-card__source,
+.doc-card__open > .tag-card__more {
+  margin-inline-start: auto;
+}
+
+/* 仅包含 .doc-card__lead（标题列 + 摘要列）的文档卡片切换为双列 */
+.doc-card__open:has(.doc-card__lead) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.55rem;
+}
+
+/* 2. 批量操作浮条移至右侧边缘，不再遮挡左侧页头栏与「取消选择」 */
+.batch-bar {
+  left: auto;
+  right: calc(0.75rem + env(safe-area-inset-right, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: calc(var(--app-vh, 100dvh) - 3rem);
+  padding: 0.65rem 0.45rem;
+  gap: 0.45rem;
+  border-radius: 1rem;
+  border: 1px solid var(--app-line-strong);
+  background: var(--app-surface-elevated);
+  box-shadow: var(--app-card-highlight), var(--app-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.batch-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.batch-bar .btn {
+  max-height: min(18rem, 48vh);
+}
+
+.batch-bar__close {
+  writing-mode: horizontal-tb !important;
+  -webkit-writing-mode: horizontal-tb !important;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border-radius: 999px;
+  font-family: var(--app-font-ui);
+  font-size: 13px;
+}
+
+@media (min-width: 961px) {
+  .batch-bar {
+    left: auto;
+    right: calc(1rem + env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-width: 720px) {
+  .doc-card__open {
+    padding: 0.82rem 0.56rem;
+    gap: 0.42rem;
+  }
+}
+
+/* ==========================================================================
+   Sub-document Index Polish & Left Header Children Fix
+   ========================================================================== */
+
+/* 1. 子页面索引卡片铺满视口高度，消除底部 30% 空白 */
+.note-subdoc-index {
+  align-items: stretch;
+  gap: 1rem;
+  padding: 1.25rem 1.35rem;
+}
+
+.note-subdoc-index__head {
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.note-subdoc-index__heading {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.note-subdoc-index__count {
+  writing-mode: horizontal-tb;
+  -webkit-writing-mode: horizontal-tb;
+  min-width: 1.4rem;
+  padding: 0.16rem 0.4rem;
+  border-radius: 999px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-family: var(--app-font-ui);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.note-subdoc-index__list {
+  flex: 0 0 auto;
+  height: 100%;
+}
+
+/* 2. 防止左侧栏 .note-children 被压缩裁切，并收紧阅读态标题框的过度占位 */
+.note-view__head > .note-children {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+
+.note-view.is-reading .note-title.mn-input {
+  inline-size: clamp(5rem, 22vh, 14rem);
+}
+
+@media (max-width: 720px) {
+  .note-subdoc-index {
+    padding: 0.9rem 0.85rem;
+    gap: 0.75rem;
+  }
+
+  .note-title.mn-input {
+    inline-size: clamp(6rem, 24vh, 14rem);
+  }
+}
