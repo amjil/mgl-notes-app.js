@@ -1,7 +1,7 @@
 /**
  * Flashcard block plugin (vertical-lr).
  * - Responsive full-height card (no fixed 24rem overflow on mobile)
- * - Left meta rail: mastery dot, due date, Hint (?), Bidirectional (⇄) and Suspend (⏸) toggles
+ * - Left meta rail: mastery dot, due date, Hint (?), Bidirectional (⇄) and Suspend toggles
  * - Optional collapsible Hint column
  * - Self-quiz veil over the Answer column while in reading mode (click to reveal)
  * - Tab / Shift+Tab navigation across Front -> Hint -> Back fields
@@ -85,13 +85,20 @@ const CSS = `
   background: var(--app-muted, #5c6659);
 }
 .mgl-editor-scope .mgl-flashcard__due {
+  font-family: var(--app-font-mongol);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-orientation: mixed;
+  color: var(--app-muted, #5c6659);
+  white-space: nowrap;
+}
+.mgl-editor-scope .mgl-flashcard__due.is-latin {
   font-family: var(--app-font-ui, sans-serif);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.03em;
   text-orientation: sideways;
-  color: var(--app-muted, #5c6659);
-  white-space: nowrap;
 }
 .mgl-editor-scope .mgl-flashcard__tools {
   display: flex;
@@ -225,9 +232,11 @@ const CSS = `
 }
 `;
 
+const PAUSE_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+
 /** Short badge text for the rail, derived from the card's data-* scheduling state. */
-function dueBadgeText(card) {
-  if (card.dataset.suspended === '1') return '⏸';
+function dueBadgeInfo(card) {
+  if (card.dataset.suspended === '1') return { text: '', latin: true, paused: true };
   const today = dateTitle();
   const state = {
     reps: Number(card.dataset.reps) || 0,
@@ -235,9 +244,9 @@ function dueBadgeText(card) {
     due: card.dataset.due || null,
     last_reviewed_at: card.dataset.lastReviewedAt || null,
   };
-  if (cardStage(state, today) === 'new') return 'NEW';
-  if (!state.due || state.due <= today) return 'DUE';
-  return String(state.due).slice(5); // MM-DD
+  if (cardStage(state, today) === 'new') return { text: t('reviewNew'), latin: !/[\u1800-\u18AF]/.test(t('reviewNew')) };
+  if (!state.due || state.due <= today) return { text: t('reviewDue'), latin: !/[\u1800-\u18AF]/.test(t('reviewDue')) };
+  return { text: String(state.due).slice(5), latin: true };
 }
 
 export function createFlashcardPlugin() {
@@ -326,7 +335,17 @@ export function createFlashcardPlugin() {
       dot.className = 'mgl-flashcard__dot';
       const dueEl = document.createElement('span');
       dueEl.className = 'mgl-flashcard__due';
-      dueEl.textContent = dueBadgeText(card);
+      const syncDueBadge = () => {
+        const info = dueBadgeInfo(card);
+        if (info.paused) {
+          dueEl.innerHTML = PAUSE_SVG;
+          dueEl.classList.add('is-latin');
+          return;
+        }
+        dueEl.textContent = info.text;
+        dueEl.classList.toggle('is-latin', info.latin);
+      };
+      syncDueBadge();
       meta.append(dot, dueEl);
 
       const makeTool = (glyph, title, on) => {
@@ -374,7 +393,8 @@ export function createFlashcardPlugin() {
         emitChange();
       });
 
-      const suspendBtn = makeTool('⏸', t('fcSuspend'), isSuspended);
+      const suspendBtn = makeTool('', t('fcSuspend'), isSuspended);
+      suspendBtn.innerHTML = PAUSE_SVG;
       suspendBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -382,7 +402,7 @@ export function createFlashcardPlugin() {
         card.dataset.suspended = next ? '1' : '0';
         card.classList.toggle('is-suspended', next);
         setTool(suspendBtn, next);
-        dueEl.textContent = dueBadgeText(card);
+        syncDueBadge();
         emitChange();
       });
 

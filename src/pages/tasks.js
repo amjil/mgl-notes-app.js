@@ -4,6 +4,7 @@
  */
 import { listAllTasks, toggleTaskChecked } from '../services/notes.js';
 import { attachFieldIme } from '../ime/index.js';
+import { bindImeSearchInput } from '../ime/search-guard.js';
 import { appendHighlighted, fold } from '../search/text.js';
 import { on } from '../events.js';
 import { docHref } from '../router.js';
@@ -128,7 +129,13 @@ export function mountTasks(container, { query = {} } = {}) {
   }
 
   const onFilterInput = debounce(renderFiltered, 120);
-  filterInput.addEventListener('input', onFilterInput);
+  const unbindFilter = bindImeSearchInput(filterInput, ime, {
+    onDebounced: onFilterInput,
+    onImmediate: () => {
+      onFilterInput.cancel();
+      renderFiltered();
+    },
+  });
 
   const offDocs = on('documents-changed', () => { void loadAndRender(); });
   const offBlocks = on('blocks-changed', () => { void loadAndRender(); });
@@ -139,6 +146,7 @@ export function mountTasks(container, { query = {} } = {}) {
     destroy() {
       alive = false;
       onFilterInput.cancel();
+      unbindFilter();
       ime.destroy();
       offDocs();
       offBlocks();

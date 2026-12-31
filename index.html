@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="mn">
+<html lang="mn-Mong">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -11,7 +11,24 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="MGL Notes" />
-    <title>MGL Notes</title>
+    <title>MGL Notes — ᠲᠡᠮᠳᠡᠭ</title>
+    <script>
+      try {
+        const root = document.documentElement;
+        const loc = localStorage.getItem('mgl.locale');
+        root.lang = loc === 'en' ? 'en' : 'mn-Mong';
+        const scale = Number(localStorage.getItem('mgl.fontScale'));
+        if (Number.isFinite(scale) && scale >= 0.85 && scale <= 1.4) {
+          root.style.setProperty('--app-font-scale', String(scale));
+        }
+        const savedTheme = localStorage.getItem('mgl.theme');
+        const dark = savedTheme === 'dark'
+          || (savedTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        root.dataset.theme = dark ? 'dark' : 'light';
+        const tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', dark ? '#0e1621' : '#edf4fb');
+      } catch (_) {}
+    </script>
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <link rel="preload" href="/fonts/OyunQaganTig.ttf" as="font" type="font/ttf" crossorigin />

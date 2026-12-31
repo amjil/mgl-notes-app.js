@@ -124,7 +124,7 @@ export function attachSelectionToolbar(host, { isReadOnly = () => false } = {}) 
     linkBtn.className = 'sel-toolbar__btn';
     linkBtn.dataset.action = 'link';
     linkBtn.title = t('fmtLink');
-    linkBtn.textContent = 'Link';
+    linkBtn.textContent = '🔗';
     linkBtn.addEventListener('mousedown', (e) => e.preventDefault());
     linkBtn.addEventListener('click', async () => {
       const sel = selectionInHost(host);

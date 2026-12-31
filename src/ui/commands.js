@@ -119,7 +119,7 @@ function commands() {
         const cur = theme();
         const next = THEME_CYCLE[(THEME_CYCLE.indexOf(cur) + 1) % THEME_CYCLE.length];
         setTheme(next);
-        toast(next === 'auto' ? t('all') : next === 'light' ? '☀ Light' : '☾ Dark');
+        toast(next === 'auto' ? t('themeAuto') : next === 'light' ? t('themeLight') : t('themeDark'));
       },
     },
   ];
@@ -237,7 +237,16 @@ export function openCommandPalette() {
     render();
   };
 
-  input.addEventListener('input', () => { void refresh(); });
+  let nativeComposing = false;
+  input.addEventListener('compositionstart', () => { nativeComposing = true; });
+  input.addEventListener('compositionend', () => {
+    nativeComposing = false;
+    void refresh();
+  });
+  input.addEventListener('input', () => {
+    if (nativeComposing || imeComposing()) return;
+    void refresh();
+  });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       e.preventDefault();

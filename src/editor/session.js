@@ -18,6 +18,7 @@ import { attachAutocomplete } from './autocomplete.js';
 import { attachMarkdownShortcuts } from './markdown-shortcuts.js';
 import { attachSelectionToolbar } from './selection-toolbar.js';
 import { attachBlockSelection } from './block-selection.js';
+import { moveBlockSibling } from './tree-ops.js';
 import { decorateHost, hydrateBlockRefTitles, WIKI_SEL } from './wiki.js';
 import {
   attachEditorIme,
@@ -161,8 +162,12 @@ export function createEditorSession(host, documentId, { focusBlockId = null, ini
     return chain;
   }
 
-  async function flush() {
-    await commitPending(imeHandle.ime);
+  async function flush({ commitIme = true } = {}) {
+    if (commitIme) {
+      await commitPending(imeHandle.ime);
+    } else if (isImeComposing()) {
+      return chain;
+    }
     return persist();
   }
 
@@ -382,38 +387,29 @@ export function createEditorSession(host, documentId, { focusBlockId = null, ini
     if (readOnly || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
 
-    const sel = window.getSelection();
-    if (!sel || !sel.rangeCount) return;
-    const node = sel.anchorNode;
-    const el = node?.nodeType === 1 ? node : node?.parentElement;
-    const wrapper = el?.closest?.('.block-wrapper');
-    if (!wrapper || !host.contains(wrapper)) return;
+    const blockId = caretBlockId();
+    if (!blockId) return;
 
-    const parent = wrapper.parentNode;
-    if (!parent) return;
-
-    const targetSibling = e.key === 'ArrowLeft'
-      ? wrapper.previousElementSibling
-      : wrapper.nextElementSibling;
-    if (!targetSibling || !targetSibling.classList.contains('block-wrapper')) return;
+    const dir = e.key === 'ArrowLeft' ? -1 : 1;
+    const { nodes, moved } = moveBlockSibling(editor.getBlocks(), blockId, dir);
+    if (!moved) return;
 
     e.preventDefault();
-    if (e.key === 'ArrowLeft') {
-      parent.insertBefore(wrapper, targetSibling);
-    } else {
-      parent.insertBefore(targetSibling, wrapper);
-    }
-
-    // 恢复光标焦点并标记为脏数据以触发持久化
-    const editable = wrapper.querySelector('.block-content[contenteditable="true"], .toggle-title');
-    editable?.focus({ preventScroll: true });
+    dismissActiveComposition();
+    editor.setBlocks(nodes);
+    focusBlock(blockId, { preventScroll: true });
     markDirty();
+    scheduleDecorate();
+    imeHandle.refresh();
   };
   host.addEventListener('keydown', onBlockMoveKey);
 
   decorateToolbar(host, editor, insertImageFromFile);
 
-  const offPull = onBeforePull(() => flush());
+  const BACKGROUND_PULL_REASONS = new Set(['interval', 'online', 'visibility']);
+  const offPull = onBeforePull((ctx) => flush({
+    commitIme: !BACKGROUND_PULL_REASONS.has(ctx?.reason),
+  }));
   const offRemote = on('blocks-changed', ({ documentIds }) => {
     if (destroyed || !documentIds || !documentIds.has(documentId)) return;
     if (dirty) {

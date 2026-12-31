@@ -156,6 +156,16 @@
   color: var(--app-accent);
 }
 
+.note-editor .mgl-editor-scope .toolbar button:disabled,
+.note-editor .mgl-editor-scope .toolbar button[disabled] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--app-muted);
+  opacity: 0.32;
+  cursor: default;
+  pointer-events: none;
+}
+
 .note-editor .mgl-editor-scope .toolbar button[data-action="print-html"] {
   display: none;
 }

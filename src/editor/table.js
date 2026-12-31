@@ -5,6 +5,7 @@
  */
 
 import { dismissActiveComposition, isImeComposing } from '../ime/index.js';
+import { t } from '../i18n.js';
 import { compareCellKeys, handleVerticalArrowKey, readMultilineText } from '../util.js';
 
 const DEFAULT_COL_W = 68;
@@ -337,12 +338,22 @@ export function createTablePlugin() {
       const bar = document.createElement('div');
       bar.className = 'mgl-table-bar';
       bar.contentEditable = 'false';
-      bar.innerHTML = [
-        '<button type="button" data-table="add-col" data-mgl-control>+ Col</button>',
-        '<button type="button" data-table="del-col" data-mgl-control>− Col</button>',
-        '<button type="button" data-table="add-row" data-mgl-control>+ Row</button>',
-        '<button type="button" data-table="del-row" data-mgl-control>− Row</button>',
-      ].join('');
+      const buttons = [
+        ['add-col', '+ ▐', t('tableAddCol')],
+        ['del-col', '− ▐', t('tableDelCol')],
+        ['add-row', '+ ▄', t('tableAddRow')],
+        ['del-row', '− ▄', t('tableDelRow')],
+      ];
+      buttons.forEach(([action, label, tip]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.table = action;
+        btn.setAttribute('data-mgl-control', '');
+        btn.title = tip;
+        btn.setAttribute('aria-label', tip);
+        btn.textContent = label;
+        bar.append(btn);
+      });
 
       const grid = document.createElement('div');
       grid.className = 'mgl-table-grid';

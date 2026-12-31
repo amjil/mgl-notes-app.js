@@ -29,6 +29,26 @@ import { t } from '../i18n.js';
 import { toast } from '../ui/toast.js';
 import { h } from '../util.js';
 
+function pauseIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('fill', 'currentColor');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const x of ['6', '14']) {
+    const r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', x);
+    r.setAttribute('y', '5');
+    r.setAttribute('width', '4');
+    r.setAttribute('height', '14');
+    r.setAttribute('rx', '1');
+    svg.append(r);
+  }
+  return svg;
+}
+
 export function mountReview(container) {
   let allCards = []; // every non-suspended review item (source of truth for counters)
   let queue = [];
@@ -325,11 +345,12 @@ export function mountReview(container) {
         type: 'button',
         class: 'btn btn--ghost review-card__suspend',
         title: t('fcSuspend'),
+        'aria-label': t('fcSuspend'),
         onclick: (e) => {
           e.stopPropagation();
           void handleSuspendCurrent();
         },
-      }, '⏸'));
+      }, pauseIcon()));
 
     const frontEl = h('div', { class: 'review-card__front' },
       h('span', { class: 'review-card__side-tag' }, card.dir === 'reverse' ? 'A' : 'Q'),

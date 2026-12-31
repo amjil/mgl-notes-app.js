@@ -17,6 +17,7 @@ import { attachFieldIme, commitPending, dismissOwnedIme, resetImeProvider } from
 import { canInstall, isIosSafari, isStandalone, onInstallAvailable, promptInstall } from '../pwa.js';
 import { exportAllBackup, pickAndRestoreBackup } from '../services/export.js';
 import { toast } from '../ui/toast.js';
+import { confirmDialog } from '../ui/confirm.js';
 import { h } from '../util.js';
 
 function formatBytes(bytes) {
@@ -47,7 +48,7 @@ export function mountSettings(container) {
     class: 'mn-input mn-input-latin settings__input',
     type: 'text',
     value: imeBaseUrl() || 'off',
-    placeholder: 'http://… or off',
+    placeholder: t('imeServerPlaceholder'),
     spellcheck: 'false',
     autocomplete: 'off',
   });
@@ -68,9 +69,9 @@ export function mountSettings(container) {
     h('option', { value: 'en', selected: locale() === 'en' }, t('langEn')));
 
   const themeSelect = h('select', { class: 'mn-select settings__select' },
-    h('option', { value: 'auto', selected: theme() === 'auto' }, t('all')),
-    h('option', { value: 'light', selected: theme() === 'light' }, '☀ Light'),
-    h('option', { value: 'dark', selected: theme() === 'dark' }, '☾ Dark'));
+    h('option', { value: 'auto', selected: theme() === 'auto' }, t('themeAuto')),
+    h('option', { value: 'light', selected: theme() === 'light' }, `☀ ${t('themeLight')}`),
+    h('option', { value: 'dark', selected: theme() === 'dark' }, `☾ ${t('themeDark')}`));
 
   const templateInput = h('textarea', {
     class: 'mn-input settings__textarea',
@@ -106,9 +107,7 @@ export function mountSettings(container) {
   }
 
   const standalone = isStandalone();
-  const installHint = !standalone && isIosSafari()
-    ? 'Safari: Share → Add to Home Screen'
-    : null;
+  const installHint = !standalone && isIosSafari() ? t('iosInstallHint') : null;
 
   const installBtn = h('button', {
     type: 'button',
@@ -144,6 +143,13 @@ export function mountSettings(container) {
     type: 'button',
     class: 'btn btn--ghost',
     onclick: async () => {
+      const ok = await confirmDialog({
+        title: t('restoreBackup'),
+        body: t('restoreBackupBody'),
+        confirmLabel: t('import'),
+        danger: true,
+      });
+      if (!ok) return;
       try {
         const res = await pickAndRestoreBackup();
         if (res) {

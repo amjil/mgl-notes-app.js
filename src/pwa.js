@@ -79,7 +79,7 @@ function renderBanner() {
     }
     bannerEl.className = 'mn-overlay app-pwa-banner is-offline';
     bannerEl.hidden = false;
-    bannerEl.replaceChildren(h('span', {}, `Offline · ${t('syncOffline')}`));
+    bannerEl.replaceChildren(h('span', {}, t('syncOffline')));
     return;
   }
 
@@ -96,7 +96,7 @@ function renderBanner() {
         type: 'button',
         class: 'app-pwa-btn primary',
         onclick: () => { void applyUpdate(); },
-      }, 'Reload'),
+      }, t('reloadNow')),
       h('button', {
         type: 'button',
         class: 'app-pwa-btn',

@@ -784,13 +784,7 @@ export function attachEditorIme(host, editor, { keepSelector } = {}) {
   };
 }
 
-export async function commitPending(ime) {
-  const state = ime?.getState?.();
-  if (!state || !state.enabled) return;
-  if (state.composition || (state.candidates?.length ?? 0) > 0) {
-    await ime.core?.commitCurrent?.({ addSpaceAfter: false });
-  }
-}
+export { commitPending } from './commit.js';
 
 // ---------------------------------------------------------------------------
 // Adapter (contenteditable text ↔ offsets), from xamt message-composer.js

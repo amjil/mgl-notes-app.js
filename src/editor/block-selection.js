@@ -4,6 +4,7 @@
  */
 import { portal } from 'mgl-common-ui';
 import { editablePlainText } from './wiki.js';
+import { removeBlocksByIds } from './tree-ops.js';
 import { t } from '../i18n.js';
 import { toast } from '../ui/toast.js';
 import { h, readMultilineText } from '../util.js';
@@ -131,21 +132,24 @@ export function attachBlockSelection(host, editor, {
   function deleteSelectedBlocks() {
     if (isReadOnly() || !selectedWrappers.length) return;
     const toRemove = [...selectedWrappers];
+    const selectedIds = new Set(toRemove.map((w) => w.dataset.blockId).filter(Boolean));
     const first = toRemove[0];
-    const nextFocusTarget = first.previousElementSibling || toRemove[toRemove.length - 1].nextElementSibling;
+    const prevId = first.previousElementSibling?.dataset?.blockId || null;
+    const nextId = toRemove[toRemove.length - 1].nextElementSibling?.dataset?.blockId || null;
     clearSelection();
+    if (!selectedIds.size) return;
 
-    toRemove.forEach((w) => w.remove());
+    const { nodes, removed } = removeBlocksByIds(editor.getBlocks(), selectedIds);
+    if (!removed) return;
+    editor.setBlocks(nodes.length ? nodes : [{ type: 'paragraph', text: '' }]);
+    onMutate();
 
-    // If the editor is now empty, keep a single blank paragraph.
-    const container = host.querySelector('.editor-content');
-    if (container && !container.querySelector('.block-wrapper')) {
-      editor.setBlocks([{ type: 'paragraph', text: '' }]);
-    } else if (nextFocusTarget) {
-      const editable = nextFocusTarget.querySelector('.block-content[contenteditable="true"], .toggle-title');
+    const focusId = prevId || nextId;
+    if (focusId) {
+      const target = host.querySelector(`.block-wrapper[data-block-id="${CSS.escape(focusId)}"]`);
+      const editable = target?.querySelector('.block-content[contenteditable="true"], .toggle-title');
       editable?.focus({ preventScroll: true });
     }
-    onMutate();
   }
 
   function convertSelectedBlocks(targetType) {

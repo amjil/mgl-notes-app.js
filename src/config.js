@@ -15,6 +15,12 @@ function isBlockedMixedContent(url) {
   }
 }
 
+function normalizeScheme(raw) {
+  if (!raw || raw === 'off') return raw;
+  const scheme = globalThis.location?.protocol === 'https:' ? 'https' : 'http';
+  return /^https?:\/\//i.test(raw) ? raw : `${scheme}://${raw}`;
+}
+
 const DEFAULT_API_BASE = 'http://100.64.0.6:4001';
 
 export function defaultApiBase() {
@@ -39,12 +45,27 @@ export function setApiBase(url) {
 }
 
 const DEFAULT_IME_BASE_URL = 'http://100.64.0.6:3003';
+const DEFAULT_HTTPS_IME_BASE_URL = 'https://ime.amjil.net';
+
+export function defaultImeBaseUrl() {
+  const env = clean(import.meta.env?.VITE_IME_BASE_URL);
+  if (env) return env;
+  if (globalThis.location?.protocol === 'https:') {
+    return DEFAULT_HTTPS_IME_BASE_URL;
+  }
+  return DEFAULT_IME_BASE_URL;
+}
 
 export function imeBaseUrl() {
   const stored = clean(localStorage.getItem(IME_KEY));
-  const raw = stored || clean(import.meta.env?.VITE_IME_BASE_URL) || DEFAULT_IME_BASE_URL;
+  if (stored === 'off') return null;
+  if (stored) {
+    const fullStored = normalizeScheme(stored);
+    if (!isBlockedMixedContent(fullStored)) return fullStored;
+  }
+  const raw = defaultImeBaseUrl();
   if (raw === 'off') return null;
-  const full = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+  const full = normalizeScheme(raw);
   if (isBlockedMixedContent(full)) return null;
   return full;
 }

@@ -286,7 +286,11 @@ export async function createDocument({
   return doc;
 }
 
-export async function updateDocumentTitle(id, title) {
+export async function updateDocumentTitle(
+  id,
+  title,
+  { rewriteLinks = true, fromTitle = null } = {},
+) {
   const nextTitle = String(title ?? '').trim();
   const now = nowIso();
   const touchedDocIds = new Set([id]);
@@ -297,13 +301,19 @@ export async function updateDocumentTitle(id, title) {
     'readwrite',
     async (s) => {
       const doc = await req(s.documents.get(id));
-      if (!doc || doc.title === nextTitle) return false;
+      if (!doc) return false;
 
-      const oldTitle = String(doc.title || '').trim();
-      s.documents.put({ ...doc, title: nextTitle, updated_at: now });
-      s.operations.put(makeOperation('document', id, 'document_update', { title: nextTitle }, now));
+      const titleChanged = doc.title !== nextTitle;
+      const oldTitle = String(fromTitle ?? doc.title ?? '').trim();
+      const shouldRewrite = Boolean(rewriteLinks && oldTitle && nextTitle && oldTitle !== nextTitle);
+      if (!titleChanged && !shouldRewrite) return false;
 
-      if (oldTitle && nextTitle && oldTitle !== nextTitle) {
+      if (titleChanged) {
+        s.documents.put({ ...doc, title: nextTitle, updated_at: now });
+        s.operations.put(makeOperation('document', id, 'document_update', { title: nextTitle }, now));
+      }
+
+      if (shouldRewrite) {
         const sameTitleDocs = await req(s.documents.index('title').getAll(oldTitle));
         const otherStillUsesOld = sameTitleDocs.some((d) => !d.deleted_at && d.id !== id);
 
@@ -334,11 +344,11 @@ export async function updateDocumentTitle(id, title) {
             existingLinks.forEach((r) => {
               s.block_links.delete([r.source_id, r.target_id, r.link_type]);
             });
-            wikiTargetsFromText(replaced.text).forEach((t) => {
-              s.block_links.put({ source_id: blk.id, target_id: t, link_type: 'wiki' });
+            wikiTargetsFromText(replaced.text).forEach((target) => {
+              s.block_links.put({ source_id: blk.id, target_id: target, link_type: 'wiki' });
             });
-            tagTargetsFromText(replaced.text).forEach((t) => {
-              s.block_links.put({ source_id: blk.id, target_id: t, link_type: 'tag' });
+            tagTargetsFromText(replaced.text).forEach((target) => {
+              s.block_links.put({ source_id: blk.id, target_id: target, link_type: 'tag' });
             });
 
             if (blk.document_id) {
@@ -559,25 +569,11 @@ export async function applyBlockChanges(documentId, { created = [], updated = []
   if (!created.length && !updated.length && !deleted.length) return false;
   const now = nowIso();
   const updates = [...updated];
-  const assetIdsToDelete = [];
 
-  await transaction(['documents', 'blocks', 'operations', 'assets'], 'readwrite', async (s) => {
+  await transaction(['documents', 'blocks', 'operations'], 'readwrite', async (s) => {
     for (const id of deleted) {
       const existing = await req(s.blocks.get(id));
       if (!existing || existing.deleted_at) continue;
-
-      if (existing.type === 'image' && existing.data_json) {
-        const assetId = decodeDataJson(existing.data_json)?.data?.['asset-id'];
-        if (assetId) {
-          assetIdsToDelete.push(assetId);
-          const assetRow = await req(s.assets.get(assetId));
-          if (assetRow) {
-            s.assets.put({ ...assetRow, deleted_at: now, upload_status: 'deleted' });
-          }
-          s.operations.put(makeOperation('asset', assetId, 'asset_delete', { deleted_at: now }, now));
-        }
-      }
-
       s.blocks.put({ ...existing, deleted_at: now, updated_at: now });
       s.operations.put(makeOperation('block', id, 'block_delete', { deleted_at: now }, now));
     }
@@ -652,14 +648,6 @@ export async function applyBlockChanges(documentId, { created = [], updated = []
     const doc = await req(s.documents.get(documentId));
     if (doc) s.documents.put({ ...doc, edited_at: now });
   });
-
-  for (const aid of assetIdsToDelete) {
-    try {
-      await deleteAsset(aid);
-    } catch {
-      /* ignore */
-    }
-  }
 
   emitLocal(documentId);
   return true;

@@ -125,9 +125,9 @@ function withLock(kind, fn) {
     });
 }
 
-async function pullNow() {
+async function pullNow(reason = 'manual') {
   if (!loggedIn()) return 'unauthorized';
-  await runHooks(hooks.beforePull);
+  await runHooks(hooks.beforePull, { reason });
   status('syncing', 'pull');
 
   let since = await getMeta('since', '0');
@@ -209,7 +209,7 @@ async function pushNow() {
     });
     const renames = (res && res.title_renames) || [];
     if (renames.length) {
-      await runHooks(hooks.beforePull);
+      await runHooks(hooks.beforePull, { reason: 'rename' });
       const notices = await applyTitleRenames(renames);
       if (notices.length) {
         const renamedIds = new Set(renames.map((r) => r.entity_id || r['entity-id']).filter(Boolean));
@@ -249,8 +249,8 @@ export function push() {
   return withLock('push', pushNow);
 }
 
-export function pull() {
-  return withLock('pull', pullNow);
+export function pull(reason = 'manual') {
+  return withLock('pull', () => pullNow(reason));
 }
 
 /** Drop old synced ops beyond {@link MAX_KEPT_SYNCED_OPS} (keeps pull cursor overlap safe). */
@@ -270,9 +270,9 @@ export async function pruneSyncedOperations() {
   return toDelete.length;
 }
 
-export function syncNow() {
+export function syncNow(reason = 'manual') {
   return withLock('sync', async () => {
-    const a = await pullNow();
+    const a = await pullNow(reason);
     const b = await pushNow();
     const pushOk = b === 'ok' || b === 'empty' || b === 'waiting-assets';
     const ok = a === 'ok' && pushOk;
@@ -311,17 +311,17 @@ export function startSync() {
   teardown.push(on('local-change', schedulePush));
 
   const onVisibility = () => {
-    if (document.visibilityState === 'visible') pull();
+    if (document.visibilityState === 'visible') pull('visibility');
     else push();
   };
-  const onOnline = () => syncNow();
+  const onOnline = () => syncNow('online');
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('online', onOnline);
   teardown.push(() => document.removeEventListener('visibilitychange', onVisibility));
   teardown.push(() => window.removeEventListener('online', onOnline));
 
-  pullTimer = setInterval(() => { if (loggedIn()) pull(); }, PULL_INTERVAL_MS);
-  firstSyncPromise = syncNow().catch(() => 'error');
+  pullTimer = setInterval(() => { if (loggedIn()) pull('interval'); }, PULL_INTERVAL_MS);
+  firstSyncPromise = syncNow('startup').catch(() => 'error');
 }
 
 export function stopSync() {

@@ -10,6 +10,7 @@ import { on } from '../events.js';
 import { docHref, navigate } from '../router.js';
 import { t } from '../i18n.js';
 import { attachFieldIme, dismissOwnedIme } from '../ime/index.js';
+import { bindImeSearchInput } from '../ime/search-guard.js';
 import { searchNotes } from '../search/index.js';
 import { appendHighlighted } from '../search/text.js';
 import { confirmDialog } from '../ui/confirm.js';
@@ -440,7 +441,13 @@ export function mountDocuments(container, { query = {}, name } = {}) {
   }
 
   const onSearchInput = debounce(render, 180);
-  searchInput.addEventListener('input', onSearchInput);
+  const unbindSearch = bindImeSearchInput(searchInput, ime, {
+    onDebounced: onSearchInput,
+    onImmediate: () => {
+      onSearchInput.cancel();
+      void render();
+    },
+  });
 
   const onKeyDown = (e) => {
     if (e.key === 'Escape' && searchOpen) {
@@ -471,6 +478,7 @@ export function mountDocuments(container, { query = {}, name } = {}) {
       off();
       document.removeEventListener('keydown', onKeyDown);
       onSearchInput.cancel();
+      unbindSearch();
       ime.destroy();
     },
   };

@@ -159,34 +159,53 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     subdocIndexEl.hidden = !showIndex;
   }
 
-  const saveTitle = async () => {
+  let committedLinkTitle = (doc.title || '').trim();
+  let nativeTitleComposing = false;
+  let view = null;
+  let titleIme = null;
+
+  const titleImeComposing = () => {
+    if (nativeTitleComposing) return true;
+    const s = titleIme?.ime?.getState?.();
+    return Boolean(s && (s.composition || s.composing));
+  };
+
+  const saveTitle = async ({ rewriteLinks = false } = {}) => {
     if (deleted) return;
+    if (!rewriteLinks && titleImeComposing()) return;
     const title = input.value.trim();
     try {
-      await updateDocumentTitle(id, title);
+      await updateDocumentTitle(id, title, {
+        rewriteLinks,
+        fromTitle: rewriteLinks ? committedLinkTitle : null,
+      });
     } catch (e) {
       console.error('[editor] title save failed', e);
       toast(isQuotaError(e) ? t('storageFull') : t('saveFailed'), { kind: 'error', ms: 5000 });
       return;
     }
+    if (rewriteLinks) committedLinkTitle = title;
     conflictBanner.hidden = !isConflictTitle(title);
     backlinks.setTitle(title);
   };
-  const saveSoon = debounce(saveTitle, TITLE_DEBOUNCE_MS);
+
+  const saveSoon = debounce(() => { void saveTitle({ rewriteLinks: false }); }, TITLE_DEBOUNCE_MS);
+  input.addEventListener('compositionstart', () => { nativeTitleComposing = true; });
+  input.addEventListener('compositionend', () => {
+    nativeTitleComposing = false;
+    saveSoon();
+  });
   input.addEventListener('input', saveSoon);
   input.addEventListener('blur', async () => {
     saveSoon.cancel();
     if (titleIme) await commitPending(titleIme.ime);
-    await saveTitle();
+    await saveTitle({ rewriteLinks: true });
   });
-
-  let view = null;
-  let titleIme = null;
 
   async function flushBeforeExport() {
     if (titleIme) await commitPending(titleIme.ime);
     saveSoon.cancel();
-    await saveTitle();
+    await saveTitle({ rewriteLinks: true });
     await view?.session?.flush?.();
   }
 
@@ -413,14 +432,12 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
   editorHost?.addEventListener('input', onEditorInput);
 
   titleIme = attachFieldIme(input, { keepSelector: '.note-view__head' });
-  const titleImeComposing = () => {
-    const s = titleIme?.ime?.getState?.();
-    return Boolean(s && (s.composition || s.composing));
-  };
-  input.addEventListener('keydown', (e) => {
+  input.addEventListener('keydown', async (e) => {
     if (e.key === 'Enter' && !e.defaultPrevented && !e.isComposing && !titleImeComposing()) {
       e.preventDefault();
       dismissActiveComposition();
+      saveSoon.cancel();
+      await saveTitle({ rewriteLinks: true });
       dismissSubdocIndex = true;
       subdocIndexEl.hidden = true;
       view.session.focus();
@@ -438,6 +455,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
     }
     if (document.activeElement !== input && latest.title !== input.value) {
       input.value = latest.title || '';
+      committedLinkTitle = (latest.title || '').trim();
       conflictBanner.hidden = !isConflictTitle(latest.title);
       backlinks.setTitle(latest.title || '');
     }
@@ -466,7 +484,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
       saveSoon.cancel();
       if (!deleted) {
         await commitPending(titleIme.ime);
-        await saveTitle();
+        await saveTitle({ rewriteLinks: true });
       }
       titleIme.destroy();
       await view.destroy({ flush: !deleted });

@@ -687,3 +687,46 @@ textarea.mn-input {
     justify-content: space-between;
   }
 }
+
+/* ==========================================================================
+   Traditional Mongolian Script Integrity (prevent broken ligatures & faux bold)
+   ========================================================================== */
+html,
+body {
+  font-synthesis: none;
+}
+
+.btn,
+.app-confirm__title,
+.app-rail__brand,
+.app-rail__label,
+.page-head__title,
+.note-subdoc-index__title,
+.backlinks__title,
+.settings__label,
+.auth__title,
+.auth__label,
+.auth__submit .mn-text,
+.note-editor .mgl-editor-scope .editor-content h1.block-content,
+.note-editor .mgl-editor-scope .editor-content h1 {
+  letter-spacing: 0;
+}
+
+/* Keep PWA offline/update banner vertical-lr in Mongolian mode, horizontal in English */
+html:not([lang="en"]) .app-pwa-banner.mn-overlay,
+html:not([lang="en"]) .app-pwa-banner {
+  writing-mode: vertical-lr !important;
+  -webkit-writing-mode: vertical-lr !important;
+  text-orientation: mixed;
+  font-family: var(--app-font-mongol);
+  font-size: 14px;
+  font-weight: 400;
+  padding: 0.7rem 0.5rem;
+}
+
+html:not([lang="en"]) .app-pwa-btn {
+  font-family: var(--app-font-mongol);
+  font-size: 13px;
+  font-weight: 400;
+  padding: 0.45rem 0.3rem;
+}
