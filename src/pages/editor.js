@@ -21,6 +21,27 @@ import { isQuotaError } from '../db/idb.js';
 import { debounce, h, shortDate, trapFocus } from '../util.js';
 import { mountNoteView } from './note-view.js';
 
+function arrowSvg(dir) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '13');
+  svg.setAttribute('height', '13');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const d = dir === 'left'
+    ? 'M19 12H5M11 18l-6-6 6-6'
+    : 'M5 12h14M13 6l6 6-6 6';
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', d);
+  svg.append(p);
+  return svg;
+}
+
 const TITLE_DEBOUNCE_MS = 600;
 
 export async function mountEditor(container, { params = [], query = {} } = {}) {
@@ -349,7 +370,7 @@ export async function mountEditor(container, { params = [], query = {} } = {}) {
   }
 
   const head = [
-    h('a', { class: 'btn btn--ghost note-back-btn', href: '#/documents', title: t('back') }, h('span', { class: 'btn__icon' }, '←')),
+    h('a', { class: 'btn btn--ghost note-back-btn', href: '#/documents', title: t('back') }, arrowSvg('left')),
     parentLink,
     input,
     conflictBanner,

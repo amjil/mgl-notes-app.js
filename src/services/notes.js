@@ -8,6 +8,7 @@ import { tagTargetsFromText, wikiTargetsFromText } from '../editor/wiki.js';
 import { makeOperation } from '../sync/ops.js';
 import { emit } from '../events.js';
 import { escapeRegExp, newId, nowIso } from '../util.js';
+import { orderedBlocks } from '../search/text.js';
 import { deleteAsset } from './assets.js';
 
 function emitLocal(docId = null) {
@@ -687,4 +688,44 @@ export async function toggleTaskChecked(blockId, nextChecked) {
     emit('blocks-changed', { documentIds: new Set([docId]) });
     emitLocal(docId);
   }
+}
+
+const EXCERPT_MAX_CHARS = 88;
+
+/** Extract a clean plain-text preview from a document's blocks in reading order. */
+export function extractDocExcerpt(blocks, maxChars = EXCERPT_MAX_CHARS) {
+  const ordered = orderedBlocks(blocks);
+  const parts = [];
+  let len = 0;
+  for (const b of ordered) {
+    const raw = String(b.text || '').replace(/\s+/g, ' ').trim();
+    if (!raw) continue;
+    parts.push(raw);
+    len += raw.length + 1;
+    if (len >= maxChars + 12) break;
+  }
+  const joined = parts.join(' ');
+  const chars = Array.from(joined);
+  return chars.length > maxChars ? `${chars.slice(0, maxChars).join('')}…` : joined;
+}
+
+/** Single-transaction batch preview map: Map<documentId, excerpt>. */
+export function listDocumentExcerpts(docIds = null) {
+  return transaction('blocks', 'readonly', async (s) => {
+    const all = await req(s.blocks.getAll());
+    const filter = docIds ? new Set(docIds) : null;
+    const byDoc = new Map();
+    for (const b of all) {
+      if (!b || b.deleted_at || !b.document_id) continue;
+      if (filter && !filter.has(b.document_id)) continue;
+      if (!byDoc.has(b.document_id)) byDoc.set(b.document_id, []);
+      byDoc.get(b.document_id).push(b);
+    }
+    const out = new Map();
+    byDoc.forEach((rows, docId) => {
+      const text = extractDocExcerpt(rows);
+      if (text) out.set(docId, text);
+    });
+    return out;
+  });
 }

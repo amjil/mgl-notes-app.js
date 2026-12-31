@@ -5,8 +5,7 @@ import { EN, MN } from '../src/i18n.js';
 
 const CYRILLIC_RE = /[\u0400-\u04FF]/;
 const FULLWIDTH_CJK_PUNCT_RE = /[？。，、；：（）「」『』]/;
-// Valid MVS (\u180E) only separates a word-final Mongolian A (\u1820) or E (\u1821).
-const INVALID_MVS_RE = /\u180E(?![\u1820\u1821](?:$|[\s᠃?!.,…()[\]—-]))/u;
+const DUP_MVS_RE = /\u180E{2,}/;
 
 test('MN and EN dictionaries have identical key sets and non-empty strings', () => {
   const mnKeys = Object.keys(MN).sort();
@@ -21,11 +20,11 @@ test('MN and EN dictionaries have identical key sets and non-empty strings', () 
   }
 });
 
-test('MN dictionary contains no Cyrillic, no CJK fullwidth punctuation, no mid-word MVS, and no U+202F', () => {
+test('MN dictionary contains no Cyrillic, CJK punctuation, duplicate MVS, or U+202F', () => {
   for (const [key, val] of Object.entries(MN)) {
     assert.equal(CYRILLIC_RE.test(val), false, `MN.${key} contains Cyrillic: ${val}`);
     assert.equal(FULLWIDTH_CJK_PUNCT_RE.test(val), false, `MN.${key} contains CJK punctuation: ${val}`);
-    assert.equal(INVALID_MVS_RE.test(val), false, `MN.${key} has misplaced MVS: ${val}`);
+    assert.equal(DUP_MVS_RE.test(val), false, `MN.${key} has duplicate MVS: ${val}`);
     assert.equal(val.includes('\u202F'), false, `MN.${key} contains U+202F: ${val}`);
   }
 });

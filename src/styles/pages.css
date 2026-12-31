@@ -2254,3 +2254,304 @@ body.mgl-ime-mobile-open .note-view__head .search-input.mn-input {
     max-block-size: calc(100vw - 5.4rem);
   }
 }
+
+/* ==========================================================================
+   Visual Redesign: Quiet Azure Glass Cards, Tag Wall, Clean Settings & Deck
+   ========================================================================== */
+
+/* 1. 左侧页头栏更通透，减少线框割裂 */
+.note-view__head {
+  background: color-mix(in srgb, var(--app-bg-2) 58%, transparent);
+  gap: 0.6rem;
+  padding: 1.1rem 0.65rem;
+}
+
+/* 2. 文档卡片：去掉粗蓝边与硬描边，改用玻璃层次 + 正文摘要列 */
+.doc-list {
+  gap: 0.85rem;
+}
+
+.doc-card {
+  block-size: auto;
+  min-block-size: 3.65rem;
+  max-block-size: 7.4rem;
+  border: 1px solid var(--app-line);
+  border-block-start: 1px solid var(--app-line);
+  border-radius: 1rem;
+  background: var(--app-card-bg);
+  box-shadow: var(--app-card-highlight), 0 4px 16px -4px rgba(10, 24, 44, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.doc-card.has-excerpt {
+  min-block-size: 5.75rem;
+}
+
+.doc-card:hover {
+  border-color: color-mix(in srgb, var(--app-accent) 34%, var(--app-line));
+  border-block-start-color: color-mix(in srgb, var(--app-accent) 34%, var(--app-line));
+  background: var(--app-card-bg-hover);
+  box-shadow: var(--app-card-highlight), var(--app-card-shadow);
+  transform: translateY(-2px);
+}
+
+.doc-card--daily {
+  background: color-mix(in srgb, var(--app-daily-color) 9%, var(--app-card-bg));
+  border-color: color-mix(in srgb, var(--app-daily-color) 24%, var(--app-line));
+}
+
+.doc-card--trash {
+  background: color-mix(in srgb, var(--app-danger) 8%, var(--app-card-bg));
+  border-color: color-mix(in srgb, var(--app-danger) 24%, var(--app-line));
+  border-block-start-color: color-mix(in srgb, var(--app-danger) 24%, var(--app-line));
+}
+
+.doc-card__open {
+  flex-direction: column; /* left -> right: 标题列 | 正文摘要列 */
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.55rem;
+  padding: 1rem 0.72rem;
+}
+
+.doc-card__lead {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row; /* top -> bottom: 状态点 + 标题 ... 日期 */
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.doc-card__dot {
+  writing-mode: horizontal-tb;
+  width: 0.44rem;
+  height: 0.44rem;
+  border-radius: 50%;
+  background: var(--app-daily-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-daily-color) 20%, transparent);
+  flex: 0 0 auto;
+}
+
+.doc-card__lead .doc-card__meta {
+  margin-inline-start: auto;
+  opacity: 0.62;
+}
+
+.doc-card__excerpt {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  inline-size: 100%;
+  max-block-size: 3.15rem; /* 最多展示 2 列柔和正文摘要 */
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--app-muted);
+  opacity: 0.84;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
+}
+
+/* 卡片底部快捷按钮：仅在 hover 或触控微弱浮现，减轻噪点 */
+.doc-card__foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.12rem;
+  padding: 0 0.22rem 0.5rem;
+}
+
+.doc-card__foot .doc-card__child,
+.doc-card__foot .doc-card__delete {
+  margin: 0;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+
+.doc-card:hover .doc-card__foot .doc-card__child,
+.doc-card:hover .doc-card__foot .doc-card__delete,
+.doc-card__foot button:focus-visible {
+  opacity: 0.85;
+}
+
+@media (pointer: coarse) {
+  .doc-card__foot .doc-card__child,
+  .doc-card__foot .doc-card__delete {
+    opacity: 0.42;
+  }
+}
+
+/* 3. 标签总览：竖排自适应胶囊墙（替代 100% 屏高细长空框） */
+.doc-list.tag-wall {
+  flex-direction: row; /* top -> bottom 排列，触底自动向右折列 */
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 0.65rem;
+  width: auto;
+  height: 100%;
+  padding-block-end: 1.5rem;
+}
+
+.tag-pill {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.42rem;
+  flex: 0 0 auto;
+  inline-size: auto;
+  padding: 0.72rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--app-line);
+  background: var(--app-card-bg);
+  box-shadow: var(--app-card-highlight), 0 3px 10px -3px rgba(10, 24, 44, 0.12);
+  color: var(--app-text);
+  text-decoration: none;
+  font-size: 16px;
+  transition: transform 140ms var(--app-ease),
+              background-color 140ms var(--app-ease),
+              border-color 140ms var(--app-ease);
+}
+
+.tag-pill:hover {
+  background: var(--app-card-bg-hover);
+  border-color: color-mix(in srgb, var(--app-accent-2) 45%, var(--app-line));
+  transform: translateY(-2px);
+}
+
+.tag-pill__hash {
+  writing-mode: horizontal-tb;
+  color: var(--app-accent-2);
+  font-family: var(--app-font-ui);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.tag-pill__label {
+  font-weight: 600;
+  max-inline-size: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-pill__count {
+  writing-mode: horizontal-tb;
+  min-width: 1.3rem;
+  padding: 0.12rem 0.34rem;
+  border-radius: 999px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-family: var(--app-font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* 4. 设置页：去大号空框，改为无框清爽分隔流 */
+.settings {
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.settings__row {
+  inline-size: auto;
+  border: 0;
+  border-block-start: 0;
+  border-block-end: 1px solid var(--app-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0.9rem 1.05rem;
+}
+
+.settings__row:last-of-type {
+  border-block-end: 0;
+}
+
+.settings__row:hover,
+.settings__row:focus-within {
+  border-color: var(--app-line);
+  border-block-start-color: transparent;
+  box-shadow: none;
+}
+
+.settings__input,
+.settings .mn-select-host.settings__select,
+.settings__textarea {
+  background: var(--app-card-bg);
+  border-color: var(--app-line);
+  border-radius: 0.75rem;
+  box-shadow: var(--app-card-highlight);
+}
+
+/* 5. 复习页：实体卡堆叠影 + 半透明磨砂评分胶囊 */
+.review-stage {
+  position: relative;
+  padding-inline-end: 0.75rem;
+}
+
+.review-card {
+  border: 1px solid var(--app-line-strong);
+  border-radius: 1.15rem;
+  background: var(--app-card-bg-hover);
+  box-shadow:
+    var(--app-card-highlight),
+    var(--app-shadow),
+    10px 0 0 -4px color-mix(in srgb, var(--app-bg-3) 70%, transparent),
+    10px 0 0 -3px var(--app-line),
+    19px 0 0 -8px color-mix(in srgb, var(--app-bg-3) 45%, transparent);
+}
+
+.review-card__grades .review-grade-btn {
+  background: color-mix(in srgb, var(--app-bg-3) 48%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 0.85rem;
+}
+
+.review-card__grades .review-grade-btn--good {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--app-accent) 92%, #ffffff),
+    var(--app-accent)
+  );
+  color: var(--app-on-accent);
+  box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--app-accent) 45%, transparent);
+}
+
+@media (max-width: 720px) {
+  .doc-card {
+    min-block-size: 3.35rem;
+    max-block-size: 6.4rem;
+  }
+
+  .doc-card.has-excerpt {
+    min-block-size: 5.15rem;
+  }
+
+  .doc-card__open {
+    padding: 0.82rem 0.56rem;
+    gap: 0.42rem;
+  }
+
+  .settings__row {
+    padding: 0.75rem 0.8rem;
+  }
+}
+
+.backlinks.is-empty {
+  opacity: 0.38;
+}
+
+.backlinks.is-empty:hover {
+  opacity: 0.85;
+}

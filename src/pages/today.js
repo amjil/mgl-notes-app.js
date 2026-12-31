@@ -11,6 +11,27 @@ import { createBacklinksPanel } from '../ui/backlinks.js';
 import { createNoteActions } from '../ui/note-actions.js';
 import { mountNoteView } from './note-view.js';
 
+function arrowSvg(dir) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '13');
+  svg.setAttribute('height', '13');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const d = dir === 'left'
+    ? 'M19 12H5M11 18l-6-6 6-6'
+    : 'M5 12h14M13 6l6 6-6 6';
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', d);
+  svg.append(p);
+  return svg;
+}
+
 const FIRST_SYNC_WAIT_MS = 4000;
 
 async function openCalendarPicker(initialDate, onPick, onRegisterClose) {
@@ -156,10 +177,10 @@ export async function mountToday(container, { params = [], query = {} } = {}) {
     }, title),
     h('div', { class: 'page-head__group' },
       h('button', { type: 'button', class: 'btn btn--ghost', title: t('prevDay'), onclick: () => go(addDays(date, -1)) },
-        h('span', { class: 'btn__icon' }, '←'), t('prevDay')),
+        arrowSvg('left'), t('prevDay')),
       isToday ? null : h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => navigate('/today') }, t('backToToday')),
       h('button', { type: 'button', class: 'btn btn--ghost', title: t('nextDay'), onclick: () => go(addDays(date, 1)) },
-        h('span', { class: 'btn__icon' }, '→'), t('nextDay'))),
+        arrowSvg('right'), t('nextDay'))),
     h('div', { class: 'note-view__spacer' }),
     actions.root,
   ];

@@ -19,10 +19,15 @@
   --app-muted: #526982;
 
   /* Accents (Steppe Azure & Glacier Teal) */
-  --app-accent: #256fb8;
+  --app-accent: #246eb9;
   --app-on-accent: #ffffff;
-  --app-accent-2: #1e8296;
+  --app-accent-2: #1c858f;
+  --app-accent-warm: #a67c37;
   --app-accent-soft: rgba(37, 111, 184, 0.12);
+  --app-card-bg: rgba(255, 255, 255, 0.78);
+  --app-card-bg-hover: rgba(255, 255, 255, 0.96);
+  --app-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --app-grid-line: rgba(34, 82, 134, 0.055);
   --app-gold-soft: rgba(30, 130, 150, 0.11);
   --app-danger: #c9414a;
   --app-danger-soft: rgba(201, 65, 74, 0.10);
@@ -73,24 +78,29 @@
 
 :root[data-theme="dark"] {
   /* Surfaces */
-  --app-bg: #0e1621;
-  --app-bg-2: #152030;
-  --app-bg-3: #1f2f44;
-  --app-surface-elevated: rgba(21, 32, 48, 0.94);
+  --app-bg: #0c141f;
+  --app-bg-2: #131e2d;
+  --app-bg-3: #1c2c40;
+  --app-surface-elevated: rgba(19, 30, 45, 0.92);
 
   /* Lines & Borders */
-  --app-line: rgba(148, 194, 240, 0.14);
-  --app-line-strong: rgba(148, 194, 240, 0.28);
+  --app-line: rgba(148, 194, 240, 0.10);
+  --app-line-strong: rgba(148, 194, 240, 0.22);
 
   /* Typography */
   --app-text: #e8f1fb;
   --app-muted: #8ea6c2;
 
   /* Accents (Luminous Sky & Frost Cyan) */
-  --app-accent: #60b0ff;
+  --app-accent: #5aa7f5;
   --app-on-accent: #081422;
-  --app-accent-2: #4ec5d4;
+  --app-accent-2: #4bc4b8;
+  --app-accent-warm: #d4a857;
   --app-accent-soft: rgba(96, 176, 255, 0.16);
+  --app-card-bg: rgba(22, 35, 52, 0.72);
+  --app-card-bg-hover: rgba(28, 44, 65, 0.92);
+  --app-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --app-grid-line: rgba(148, 194, 240, 0.048);
   --app-gold-soft: rgba(78, 197, 212, 0.14);
   --app-danger: #f06870;
   --app-danger-soft: rgba(240, 104, 112, 0.16);
@@ -618,7 +628,7 @@ textarea.mn-input {
 /* Active visual feedback for ghost toggle buttons (e.g. Select mode) */
 .btn--ghost.is-active {
   background: var(--app-accent-soft);
-  border-color: color-mix(in srgb, var(--app-accent) 45%, transparent);
+  border-color: transparent;
   color: var(--app-accent);
   font-weight: 600;
 }
@@ -725,4 +735,82 @@ html:not([lang="en"]) .app-pwa-btn {
   font-size: 13px;
   font-weight: 400;
   padding: 0.45rem 0.3rem;
+}
+
+/* ==========================================================================
+   Quiet Glass Chrome: Borderless Ghost Controls & Soft Primary Focus
+   ========================================================================== */
+.btn {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--app-bg-3) 52%, transparent);
+  transition: background-color 160ms var(--app-ease),
+              border-color 160ms var(--app-ease),
+              color 160ms var(--app-ease),
+              transform 120ms var(--app-ease),
+              box-shadow 160ms var(--app-ease);
+}
+
+.btn:hover {
+  background: var(--app-accent-soft);
+  border-color: transparent;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--app-muted);
+}
+
+.btn--ghost:hover {
+  background: color-mix(in srgb, var(--app-bg-3) 65%, transparent);
+  color: var(--app-text);
+}
+
+.btn--primary {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--app-accent) 92%, #ffffff),
+    var(--app-accent)
+  );
+  border-color: transparent;
+  color: var(--app-on-accent);
+  box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--app-accent) 48%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.btn--primary:hover {
+  background: linear-gradient(
+    180deg,
+    var(--app-accent),
+    color-mix(in srgb, var(--app-accent) 88%, #000)
+  );
+  color: var(--app-on-accent);
+}
+
+.chip {
+  border-color: transparent;
+  background: transparent;
+  padding: 0.52rem 0.36rem;
+}
+
+.chip:hover {
+  background: color-mix(in srgb, var(--app-bg-3) 60%, transparent);
+  color: var(--app-text);
+}
+
+.chip.is-active {
+  background: var(--app-accent-soft);
+  border-color: transparent;
+  color: var(--app-accent);
+  font-weight: 600;
+}
+
+/* 移动端菜单钮同样去硬框，改用通透底色 */
+.app-shell.is-drawer-chrome .app-menu-btn {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--app-bg-3) 48%, transparent);
 }

@@ -3,6 +3,7 @@ import {
   createDocument,
   deleteDocument,
   deleteDocuments,
+  listDocumentExcerpts,
   listDocuments,
 } from '../services/notes.js';
 import { pickAndImportDocument } from '../services/export.js';
@@ -55,6 +56,7 @@ export function mountDocuments(container, { query = {}, name } = {}) {
   const childLimits = new Map();
   let selecting = false;
   let docsCache = [];
+  let excerptsMap = new Map();
   let alive = true;
   let forestCache = [];
   let renderedRootCount = 0;
@@ -267,20 +269,27 @@ export function mountDocuments(container, { query = {}, name } = {}) {
   function renderCard(doc, { toggle = null } = {}) {
     const isDaily = doc.type === 'daily';
     const title = doc.title || t('untitled');
+    const excerpt = excerptsMap.get(doc.id) || '';
     const isSelected = selected.has(doc.id);
+
+    const leadCol = h('span', { class: 'doc-card__lead' },
+      selecting
+        ? h('span', { class: `doc-card__check${isSelected ? ' is-on' : ''}`, 'aria-hidden': 'true' }, isSelected ? '✓' : '')
+        : (isDaily ? h('span', { class: 'doc-card__dot', 'aria-hidden': 'true' }) : null),
+      h('span', { class: `doc-card__title${doc.title ? '' : ' is-untitled'}` }, title),
+      h('span', { class: 'doc-card__meta mn-upright' }, shortDate(doc.edited_at || doc.updated_at)));
+
+    const excerptCol = excerpt
+      ? h('span', { class: 'doc-card__excerpt' }, excerpt)
+      : null;
 
     const open = selecting
       ? h('button', {
         type: 'button',
         class: 'doc-card__open',
         onclick: () => { toggleSelect(doc.id); rerenderVisibleTree(); },
-      },
-        h('span', { class: `doc-card__check${isSelected ? ' is-on' : ''}`, 'aria-hidden': 'true' }, isSelected ? '✓' : ''),
-        h('span', { class: `doc-card__title${doc.title ? '' : ' is-untitled'}` }, title),
-        h('span', { class: 'doc-card__meta mn-upright' }, shortDate(doc.edited_at || doc.updated_at)))
-      : h('a', { class: 'doc-card__open', href: docHref(doc) },
-        h('span', { class: `doc-card__title${doc.title ? '' : ' is-untitled'}` }, title),
-        h('span', { class: 'doc-card__meta mn-upright' }, shortDate(doc.edited_at || doc.updated_at)));
+      }, leadCol, excerptCol)
+      : h('a', { class: 'doc-card__open', href: docHref(doc) }, leadCol, excerptCol);
 
     const childBtn = (!selecting && !isDaily)
       ? h('button', {
@@ -297,27 +306,29 @@ export function mountDocuments(container, { query = {}, name } = {}) {
       }, '＋')
       : null;
 
+    const footerActions = selecting
+      ? null
+      : h('div', { class: 'doc-card__foot' },
+        childBtn,
+        h('button', {
+          type: 'button',
+          class: 'doc-card__delete',
+          title: t('delete'),
+          'aria-label': t('delete'),
+          onclick: async () => {
+            const ok = await confirmDialog({
+              title: t('confirmDeleteTitle'),
+              body: t('confirmDeleteBody'),
+              confirmLabel: t('delete'),
+              danger: true,
+            });
+            if (ok) await deleteDocument(doc.id);
+          },
+        }, '✕'));
+
     return h('article', {
-      class: `doc-card${isDaily ? ' doc-card--daily' : ''}${isSelected ? ' is-selected' : ''}`,
-    },
-      toggle,
-      open,
-      childBtn,
-      selecting ? null : h('button', {
-        type: 'button',
-        class: 'doc-card__delete',
-        title: t('delete'),
-        'aria-label': t('delete'),
-        onclick: async () => {
-          const ok = await confirmDialog({
-            title: t('confirmDeleteTitle'),
-            body: t('confirmDeleteBody'),
-            confirmLabel: t('delete'),
-            danger: true,
-          });
-          if (ok) await deleteDocument(doc.id);
-        },
-      }, '✕'));
+      class: `doc-card${isDaily ? ' doc-card--daily' : ''}${excerpt ? ' has-excerpt' : ''}${isSelected ? ' is-selected' : ''}`,
+    }, toggle, open, footerActions);
   }
 
   function renderNode(node) {
@@ -429,9 +440,13 @@ export function mountDocuments(container, { query = {}, name } = {}) {
       return;
     }
 
-    const docs = await listDocuments({ type: type || null });
+    const [docs, excerpts] = await Promise.all([
+      listDocuments({ type: type || null }),
+      listDocumentExcerpts(),
+    ]);
     if (!alive || token !== searchSeq) return;
     docsCache = docs;
+    excerptsMap = excerpts;
     forestCache = buildDocumentForest(docsCache);
     renderedRootCount = Math.min(
       forestCache.length,

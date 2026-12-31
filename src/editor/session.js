@@ -496,6 +496,64 @@ export function createEditorSession(host, documentId, { focusBlockId = null, ini
   };
 }
 
+const TOOLBAR_SVGS = {
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  paragraph: '<path d="M13 4v16"/><path d="M17 4v16"/><path d="M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>',
+  'list-item': '<circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/><path d="M9 6h11M9 12h11M9 18h11"/>',
+  'ordered-list-item': '<path d="M4 6h2v4M4 10h2M4 14h2.5l-2.5 4h2.5"/><path d="M10 6h10M10 12h10M10 18h10"/>',
+  task: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="m8.5 12 2.5 2.5 4.8-5"/>',
+  blockquote: '<path d="M10 8H5.5A1.5 1.5 0 0 0 4 9.5V13a1.5 1.5 0 0 0 1.5 1.5H8v1.5a2 2 0 0 1-2 2"/><path d="M20 8h-4.5A1.5 1.5 0 0 0 14 9.5V13a1.5 1.5 0 0 0 1.5 1.5H18v1.5a2 2 0 0 1-2 2"/>',
+  callout: '<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 11v5"/>',
+  toggle: '<path d="m9 6 6 6-6 6"/>',
+  divider: '<path d="M4 12h16"/>',
+  table: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M9.5 4.5v15M14.5 4.5v15"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m20.5 15.5-5-5L6 19.5"/>',
+  bookmark: '<path d="M6 4.5h12a1 1 0 0 1 1 1V20l-7-4-7 4V5.5a1 1 0 0 1 1-1Z"/>',
+  flashcard: '<rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M7 3.5h10M8.5 12.5h7"/>',
+  code: '<path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 6-3 12"/>',
+  indent: '<path d="M3 6h18M11 12h10M3 18h18"/><path d="m3 9 4 3-4 3"/>',
+  outdent: '<path d="M3 6h18M11 12h10M3 18h18"/><path d="m7 9-4 3 4 3"/>',
+  done: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+};
+
+const TEXT_TO_ICON_KEY = {
+  text: 'paragraph',
+  p: 'paragraph',
+  paragraph: 'paragraph',
+  link: 'link',
+  '• list': 'list-item',
+  list: 'list-item',
+  '1. list': 'ordered-list-item',
+  '1.': 'ordered-list-item',
+  task: 'task',
+  todo: 'task',
+  quote: 'blockquote',
+  callout: 'callout',
+  toggle: 'toggle',
+  divider: 'divider',
+  '---': 'divider',
+  hr: 'divider',
+  table: 'table',
+  '⊞': 'table',
+  image: 'image',
+  img: 'image',
+  bookmark: 'bookmark',
+  flashcard: 'flashcard',
+  '🗂': 'flashcard',
+  code: 'code',
+  '</>': 'code',
+  '»': 'indent',
+  '«': 'outdent',
+  indent: 'indent',
+  outdent: 'outdent',
+};
+
+function toolbarSvg(paths) {
+  return `<svg class="toolbar-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
 function decorateToolbar(host, editor, insertImageFromFile) {
   const toolbar = host.querySelector('.toolbar');
   if (!toolbar) return;
@@ -523,20 +581,39 @@ function decorateToolbar(host, editor, insertImageFromFile) {
     }
   }, true);
 
-  // Undo/redo buttons are built into block-editor; only give them the notes icons and localized titles
-  [['undo', '↶'], ['redo', '↷']].forEach(([action, label]) => {
-    const btn = toolbar.querySelector(`button[data-action="${action}"]`);
-    if (!btn) return;
-    btn.textContent = label;
-    btn.title = t(action);
+  // Upgrade toolbar buttons to crisp unified icons while keeping B/I/U/H1-H3 as clean glyphs
+  toolbar.querySelectorAll('button').forEach((btn) => {
+    const rawLabel = (btn.textContent || '').trim();
+    const low = rawLabel.toLowerCase();
+    const key = btn.dataset.block
+      || btn.dataset.action
+      || btn.dataset.cmd
+      || btn.dataset.format
+      || TEXT_TO_ICON_KEY[low]
+      || '';
+
+    if (key === 'undo' || key === 'redo') btn.title = t(key);
+    else if (key === 'link') btn.title = t('fmtLink');
+    else if (key === 'image') btn.title = t('image');
+    else if (key === 'bookmark') btn.title = t('bookmark');
+    else if (!btn.title && rawLabel) btn.title = rawLabel;
+
+    if (TOOLBAR_SVGS[key]) {
+      btn.innerHTML = toolbarSvg(TOOLBAR_SVGS[key]);
+      btn.classList.add('is-icon-btn');
+      if (btn.title) btn.setAttribute('aria-label', btn.title);
+    } else if (/^(?:b|i|u|h[1-3])$/i.test(rawLabel)) {
+      btn.classList.add('is-typo-btn');
+    }
   });
 
   // Mobile-only "done" button: dismiss the keyboard and restore the nav chrome.
   const doneBtn = document.createElement('button');
   doneBtn.type = 'button';
-  doneBtn.className = 'toolbar-kb-done';
+  doneBtn.className = 'toolbar-kb-done is-icon-btn';
   doneBtn.title = t('confirm');
-  doneBtn.textContent = '✓';
+  doneBtn.setAttribute('aria-label', t('confirm'));
+  doneBtn.innerHTML = toolbarSvg(TOOLBAR_SVGS.done);
   doneBtn.addEventListener('mousedown', (e) => e.preventDefault());
   doneBtn.addEventListener('click', (e) => {
     e.preventDefault();

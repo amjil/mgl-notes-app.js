@@ -472,9 +472,9 @@ body.mgl-ime-mobile-open .app-shell.mn-shell {
   width: 2.4rem;
   height: 2.4rem;
   margin: 0;
-  border: 1px solid var(--app-line);
+  border: 1px solid transparent;
   border-radius: 0.7rem;
-  background: transparent;
+  background: color-mix(in srgb, var(--app-bg-3) 48%, transparent);
   color: var(--app-muted);
   font-size: 18px;
   cursor: pointer;

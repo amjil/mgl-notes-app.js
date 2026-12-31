@@ -81,12 +81,14 @@ export function mountTags(container, { params = [] } = {}) {
     const qNorm = fold(rawQuery);
 
     if (!cachedTags.length) {
+      list.classList.remove('tag-wall');
       list.replaceChildren(h('p', { class: 'doc-list__empty' }, t('noTags')));
       return;
     }
 
-    // 1. 标签总览视图：过滤标签名
+    // 1. 标签总览视图：竖排自适应胶囊墙
     if (!selected) {
+      list.classList.add('tag-wall');
       const matched = qNorm
         ? cachedTags.filter((row) => fold(row.tag).includes(qNorm))
         : cachedTags;
@@ -97,25 +99,25 @@ export function mountTags(container, { params = [] } = {}) {
       }
 
       list.replaceChildren(
-        h('p', { class: 'doc-list__hint' }, t('tagsHint')),
         ...matched.map((row) => {
-          const labelEl = h('span', { class: 'doc-card__title' }, '#');
+          const labelEl = h('span', { class: 'tag-pill__label' });
           if (rawQuery) appendHighlighted(labelEl, row.tag, rawQuery);
-          else labelEl.append(document.createTextNode(row.tag));
+          else labelEl.textContent = row.tag;
 
-          return h('article', { class: 'doc-card tag-overview-card' },
-            h('a', {
-              class: 'doc-card__open',
-              href: `#/tags/${encodeURIComponent(row.tag)}`,
-            },
-              labelEl,
-              h('span', { class: 'doc-card__meta mn-upright' }, String(row.count))));
+          return h('a', {
+            class: 'tag-pill',
+            href: `#/tags/${encodeURIComponent(row.tag)}`,
+          },
+            h('span', { class: 'tag-pill__hash', 'aria-hidden': 'true' }, '#'),
+            labelEl,
+            h('span', { class: 'tag-pill__count' }, String(row.count)));
         }),
       );
       return;
     }
 
-    // 2. 单标签下的笔记列表视图：按笔记标题或提及段落内容过滤
+    // 2. 单标签下的笔记列表视图：切回标准卡片流
+    list.classList.remove('tag-wall');
     const matchedNotes = qNorm
       ? cachedNotes.filter((g) => {
         if (fold(g.title || '').includes(qNorm)) return true;
